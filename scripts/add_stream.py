@@ -1,25 +1,28 @@
-"""Interactive: add cameras (or all channels of an NVR) and choose which model runs on each.
+"""Interactive: add live streams by address and choose which model runs on each.
 
-    python scripts/add_camera.py            # asks: IP -> username -> password -> channels -> model
-    add_camera.bat                          # same, double-click on Windows
+    python scripts/add_stream.py                  # asks for the stream address(es), then the model
+    python scripts/add_stream.py URL [URL ...]    # same, with the address(es) given directly
+    add_stream.bat                                # same, double-click on Windows
 
-It finds the working RTSP address automatically, lists the live channels, lets you pick them,
-then shows a model menu, registers the cameras and starts them.
-The camera password is typed hidden and sent only to your own API (stored encrypted there).
+Accepted stream types (the type is detected from the address, nothing else is asked):
+    rtsp://admin:password@192.168.1.100:554/stream1      RTSP
+    rtmp://192.168.1.50/live/camera1                     RTMP
+    http://192.168.1.50:8888/camera1/index.m3u8          HLS
+    http://192.168.1.50:8889/camera1/                    MediaMTX page (its RTSP/HLS stream is found automatically)
+    http://192.168.1.100/video                           HTTP / MJPEG
+A password inside the address is sent only to your own API (stored encrypted there, never shown again).
 """
+
 from __future__ import annotations
 
 import argparse
-import getpass
-import ipaddress
 import os
 import re
 import shutil
-import socket
 import subprocess
 import sys
-import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -32,14 +35,6 @@ ROOT = Path(__file__).resolve().parent.parent
 G, Y, R, C, D, B, X = "\033[32m", "\033[33m", "\033[31m", "\033[36m", "\033[2m", "\033[1m", "\033[0m"
 if os.name == "nt":
     os.system("")
-
-# RTSP address patterns tried in order. {ch} = channel number, {sub} = 0 main stream.
-TEMPLATES = [
-    ("Dahua / CP Plus / most Indian NVRs", "/cam/realmonitor?channel={ch}&subtype={sub}"),
-    ("Hikvision / Hikvision-compatible", "/Streaming/Channels/{ch}0{sub1}"),
-    ("Uniview", "/unicast/c{ch}/s{sub}/live"),
-    ("Generic (Axis style)", "/axis-media/media.amp"),
-]
 
 # Menu: key -> (title, description, [(model_id, parent_model_id or None)], cascade?)
 MODELS = {
@@ -89,31 +84,6 @@ def load_env() -> dict[str, str]:
     return env
 
 
-def read_password(prompt: str) -> str:
-    """Password prompt that shows * for every key you type (so typos are visible); plain hidden prompt elsewhere."""
-    if os.name == "nt" and sys.stdin.isatty():
-        import msvcrt
-        print(prompt, end="", flush=True)
-        buf: list[str] = []
-        while True:
-            ch = msvcrt.getwch()
-            if ch in ("\r", "\n"):
-                print()
-                return "".join(buf)
-            if ch == "\x03":
-                raise KeyboardInterrupt
-            if ch == "\b":
-                if buf:
-                    buf.pop()
-                    print("\b \b", end="", flush=True)
-            elif ch in ("\x00", "\xe0"):
-                msvcrt.getwch()  # arrow / function key: ignore
-            else:
-                buf.append(ch)
-                print("*", end="", flush=True)
-    return getpass.getpass(prompt)
-
-
 def ask(prompt: str, default: str | None = None, validate=None) -> str:
     while True:
         suffix = f" [{default}]" if default else ""
@@ -129,30 +99,31 @@ def ask(prompt: str, default: str | None = None, validate=None) -> str:
         return v
 
 
-def valid_ip(v: str) -> str | None:
-    try:
-        ipaddress.ip_address(v)
-        return None
-    except ValueError:
-        return "That is not a valid IP address (example: 192.168.1.100)."
+def valid_stream(v: str) -> str | None:
+    if not re.match(r"^(rtsp|rtsps|rtmp|rtmps|http|https)://[^\s]+$", v, re.I):
+        return "Stream must start with rtsp://, rtmp://, http:// or https:// (RTSP, RTMP, HLS .m3u8, MJPEG)."
+    return None
 
 
-def port_open(ip: str, port: int, timeout: float = 3) -> bool:
-    with socket.socket() as s:
-        s.settimeout(timeout)
-        return s.connect_ex((ip, port)) == 0
+def mask(url: str) -> str:
+    """Hide the password when a URL is printed."""
+    return re.sub(r"(://[^:/@\s]+):[^@/\s]*@", r"\1:****@", url)
 
 
-def probe(url: str, timeout_s: int = 6) -> tuple[str | None, str]:
-    """Open one RTSP stream. Returns (info, reason): info is 'codec WxH' on success; reason is
-    ok | auth | forbidden | notfound | network | nodata | other."""
+def probe(url: str, timeout_s: int = 8) -> tuple[str | None, str]:
+    """Open one stream (any type). Returns (info, reason): info is 'codec WxH' on success; reason is
+    ok | auth | forbidden | notfound | network | nodata | other | noffprobe."""
     exe = shutil.which("ffprobe")
     if not exe:
-        sys.exit(f"{R}ffprobe not found. Install ffmpeg (winget install Gyan.FFmpeg) and try again.{X}")
+        return None, "noffprobe"
+    cmd = [exe, "-v", "error"]
+    if url.lower().startswith("rtsp"):
+        cmd += ["-rtsp_transport", "tcp", "-timeout", str(timeout_s * 1_000_000)]
+    else:  # RTMP / HTTP
+        cmd += ["-rw_timeout", str(timeout_s * 1_000_000)]
+    cmd += ["-select_streams", "v:0", "-show_entries", "stream=codec_name,width,height", "-of", "csv=p=0", url]
     try:
-        r = subprocess.run([exe, "-v", "error", "-rtsp_transport", "tcp", "-timeout", str(timeout_s * 1_000_000),
-                            "-select_streams", "v:0", "-show_entries", "stream=codec_name,width,height",
-                            "-of", "csv=p=0", url], capture_output=True, text=True, timeout=timeout_s + 8)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s + 8)
     except subprocess.TimeoutExpired:
         return None, "network"
     out = r.stdout.strip().splitlines()
@@ -173,68 +144,68 @@ def probe(url: str, timeout_s: int = 6) -> tuple[str | None, str]:
     return None, "other"
 
 
-def ffprobe(url: str, timeout_s: int = 6) -> str | None:
-    return probe(url, timeout_s)[0]
+def candidates(url: str) -> list[str]:
+    """Addresses to try for one input. A MediaMTX web page (port 8889 = WebRTC page, 8888 = HLS page, no file in the path)
+    is not a video itself, so its real RTSP and HLS streams are tried first."""
+    u = urlsplit(url)
+    if u.scheme.lower() in ("http", "https") and u.port in (8888, 8889) and not u.path.lower().endswith((".m3u8", ".mjpg", ".mjpeg")):
+        path = u.path.strip("/")
+        auth = f"{u.username}:{u.password}@" if u.username and u.password else (f"{u.username}@" if u.username else "")
+        host = u.hostname or ""
+        return [f"rtsp://{auth}{host}:8554/{path}", f"{u.scheme}://{auth}{host}:8888/{path}/index.m3u8", url]
+    return [url]
 
 
-def rtsp_url(ip: str, port: int, path: str, user: str, pw: str, with_auth: bool) -> str:
-    from urllib.parse import quote
-    auth = f"{quote(user, safe='')}:{quote(pw, safe='')}@" if with_auth else ""
-    return f"rtsp://{auth}{ip}:{port}{path}"
+def explain(why: str) -> str:
+    return {"auth": "login rejected (401) - put user:password in the address",
+            "forbidden": "access denied (403)",
+            "notfound": "stream path not found (404)",
+            "network": "cannot connect - check the address, port and network",
+            "nodata": "connected, but no video data",
+            "noffprobe": "ffprobe is not installed, so the stream was not checked (winget install Gyan.FFmpeg)"}.get(why, "could not open the stream")
 
 
-def discover(ip: str, port: int, user: str, pw: str, max_ch: int) -> tuple[str, list[tuple[int, str]], str | None]:
-    """Find the working address pattern, then scan channels one by one (NVRs block parallel logins).
+def stream_id(url: str) -> str:
+    u = urlsplit(url)
+    return "STR_" + re.sub(r"[^A-Za-z0-9_.-]+", "_", f"{u.hostname or 'stream'}{u.path}").strip("_")[:50]
 
-    Returns (pattern, live_channels, problem). problem is None, 'auth', 'network' or 'nopattern'.
-    The scan stops at the FIRST rejected login: repeating a wrong password makes many NVRs lock the account.
-    """
-    chosen = None
-    for name, tpl in TEMPLATES:
-        for ch in range(1, 5):
-            info, why = probe(rtsp_url(ip, port, tpl.format(ch=ch, sub=0, sub1=1), user, pw, True), 5)
-            if why == "auth":
-                return "", [], "auth"          # wrong login: stop immediately, do not try more
-            if why == "network" and ch == 1 and tpl == TEMPLATES[0][1]:
-                return "", [], "network"       # nothing answers on this address
-            if info:
-                chosen = (name, tpl)
-                break
-            time.sleep(0.5)
-        if chosen:
-            break
-    if not chosen:
-        return "", [], "nopattern"
-    name, tpl = chosen
-    print(f"  {G}Address pattern found:{X} {name}")
-    if "{ch}" not in tpl:
-        return tpl, [(1, ffprobe(rtsp_url(ip, port, tpl, user, pw, True)) or "")], None
-    live: list[tuple[int, str]] = []
-    print(f"  Scanning channels 1-{max_ch} (one at a time, please wait)...")
-    for ch in range(1, max_ch + 1):
-        info, why = probe(rtsp_url(ip, port, tpl.format(ch=ch, sub=0, sub1=1), user, pw, True), 5)
-        print(f"    channel {ch:>2}: " + (f"{G}LIVE{X} {info}" if info else f"{D}no video{X}"))
-        if why == "auth":
-            print(f"  {Y}The NVR started rejecting the login during the scan - stopping so it does not lock the account.{X}")
-            return tpl, live, ("auth" if not live else None)
+
+def read_streams() -> list[str]:
+    print(f"\n{B}Paste the stream address(es){X}, one per line. Press Enter on an empty line when done.")
+    print(f"{D}  rtsp://admin:password@192.168.1.100:554/stream1{X}")
+    print(f"{D}  rtmp://192.168.1.50/live/camera1{X}")
+    print(f"{D}  http://192.168.1.50:8888/camera1/index.m3u8   (HLS){X}")
+    print(f"{D}  http://192.168.1.50:8889/camera1/             (MediaMTX page){X}")
+    print(f"{D}  http://192.168.1.100/video                    (HTTP / MJPEG){X}")
+    out: list[str] = []
+    while True:
+        v = input(f"{B}Stream {len(out) + 1}{X}: ").strip()
+        if not v:
+            if out:
+                return out
+            print(f"  {R}Please enter at least one stream address.{X}")
+            continue
+        err = valid_stream(v)
+        if err:
+            print(f"  {R}{err}{X}")
+            continue
+        out.append(v)
+
+
+def check_stream(url: str) -> str | None:
+    """Find the address that really plays. Returns it, or None if the user gives up on this stream."""
+    why = "other"
+    for cand in candidates(url):
+        info, why = probe(cand)
         if info:
-            live.append((ch, info))
-        time.sleep(0.7)
-    return tpl, live, None
-
-
-def explain_problem(problem: str | None, ip: str, port: int) -> None:
-    if problem == "auth":
-        print(f"\n{R}The device rejected the username or password (401 Unauthorized).{X}")
-        print("  - Only ONE login was tried, so this tool did not cause a lock.")
-        print(f"  - {Y}Careful:{X} many NVRs lock the account for 10-30 minutes after a few wrong logins.")
-        print("    If you are sure the password is right, wait a while, or unlock/reset the user in the NVR web page")
-        print(f"    (open http://{ip} in a browser > user management), then run this again.")
-    elif problem == "network":
-        print(f"\n{R}Cannot reach {ip}:{port}.{X} Check the IP, the RTSP port, and that this PC is on the same network.")
-    else:
-        print(f"\n{R}Logged in, but no video stream was found.{X} RTSP may be disabled on the device, or it uses an address")
-        print("  pattern this tool does not know. Check the RTSP settings in the NVR/camera web page.")
+            print(f"  {G}OK{X}  {mask(cand)}  {D}{info}{X}")
+            return cand
+        if why == "noffprobe":
+            print(f"  {Y}{explain(why)}{X}")
+            return url
+        print(f"  {D}no  {mask(cand)}  ({explain(why)}){X}")
+    print(f"  {Y}Could not open it: {explain(why)}.{X}")
+    return url if input("  Add it anyway? [y/N]: ").strip().lower() == "y" else None
 
 
 def parse_selection(text: str, available: list[int]) -> list[int]:
@@ -358,7 +329,7 @@ class Api:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--api", default="https://localhost:8443")
-    ap.add_argument("--max-channels", type=int, default=0, help="channels to scan (asked if not given)")
+    ap.add_argument("urls", nargs="*", help="stream address(es); asked if not given")
     a = ap.parse_args()
 
     env = load_env()
@@ -368,56 +339,33 @@ def main() -> int:
     except Exception:
         sys.exit(f"{R}Cannot reach the VMS API at {a.api}. Start the system first (run_all.bat), then try again.{X}")
 
-    print(f"\n{B}=== Add camera / NVR ==={X}\n")
-    ip = ask("1) Camera or NVR IP address", validate=valid_ip)
-    port = int(ask("   RTSP port", "554", lambda v: None if v.isdigit() else "Port must be a number."))
-    if not port_open(ip, port):
-        print(f"  {Y}Warning: {ip}:{port} did not answer. Check the IP and that this PC is on the same network.{X}")
-        if input("  Continue anyway? [y/N]: ").strip().lower() != "y":
-            return 1
-    user = ask("2) Camera username", "admin")
-    pw = os.environ.get("NVR_PASSWORD") or read_password(f"{B}3) Camera password{X} (shown as ****, check the length): ")
-    if not pw:
-        sys.exit(f"{R}Password is empty.{X}")
+    print(f"\n{B}=== Add stream ==={X}")
+    wanted = a.urls or read_streams()
+    for u in wanted:
+        if valid_stream(u):
+            sys.exit(f"{R}{valid_stream(u)}{X}  ({mask(u)})")
 
-    max_ch = a.max_channels or int(ask("   How many channels to scan (1 for a single camera)", "16",
-                                      lambda v: None if v.isdigit() and 0 < int(v) <= 128 else "Enter 1-128."))
-    retried = False
-    while True:
-        print(f"\n{C}Checking the camera...{X}")
-        tpl, live, problem = discover(ip, port, user, pw, max_ch)
-        if live:
-            break
-        explain_problem(problem, ip, port)
-        if (problem == "auth" and not retried and not os.environ.get("NVR_PASSWORD")
-                and input(f"\n{B}Re-enter the password and try once more? [y/N]{X}: ").strip().lower() == "y"):
-            retried = True
-            pw = read_password(f"{B}Camera password{X} (shown as ****, check the length): ")
-            continue
-        return 1
-    print(f"\n{G}{len(live)} live channel(s):{X} " + ", ".join(f"{c} ({i})" for c, i in live))
-    print(f"{D}Note: an NVR may also expose its own multi-screen view as a channel - skip it if a channel shows a grid of cameras.{X}")
-    while True:
-        try:
-            picked = parse_selection(input(f"{B}Which channels to add?{X} [all, or e.g. 2,3,5-7]: "), [c for c, _ in live])
-            break
-        except ValueError as e:
-            print(f"  {R}{e}{X}")
-    default_prefix = "CAM" + ip.split(".")[-1] if len(live) == 1 and max_ch == 1 else "NVR" + ip.split(".")[-1]
-    prefix = ask("   Name prefix for the cameras", default_prefix,
-                 lambda v: None if re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", v) else "Use letters, numbers, _ . - only.")
-
-    # Tell the user BEFORE asking about models which of these channels are already registered.
+    print(f"\n{C}Checking the stream(s)...{X}")
     existing = {c["id"] for c in (api.call("GET", "/cameras", params={"limit": 1000}).json() or {}).get("items", [])}
-    dup = [ch for ch in picked if f"{prefix}_CH{ch:02d}" in existing]
-    if dup:
-        print(f"\n{Y}Already added (camera id exists):{X} " + ", ".join(f"channel {ch} = {prefix}_CH{ch:02d}" for ch in dup))
-        if input(f"{B}Change the models/settings of these existing cameras? [y/N]{X}: ").strip().lower() != "y":
-            picked = [ch for ch in picked if ch not in dup]
-            if not picked:
-                print("Nothing new to add. Cancelled.")
-                return 0
-            print(f"{D}Skipping them; continuing with the new channels: {', '.join(map(str, picked))}{X}")
+    urls: dict[int, str] = {}
+    cid_of: dict[int, str] = {}
+    for url in wanted:
+        print(f"\n{mask(url)}")
+        good = check_stream(url)
+        if not good:
+            continue
+        base, cid, n = stream_id(good), stream_id(good), 2
+        while cid in cid_of.values():  # two different addresses that look alike in this batch
+            cid, n = f"{base}_{n}", n + 1
+        urls[len(urls) + 1] = good
+        cid_of[len(cid_of) + 1] = cid
+    if not urls:
+        print("No stream to add. Cancelled.")
+        return 1
+    picked = sorted(urls)
+    for ch in picked:
+        if cid_of[ch] in existing:
+            print(f"{Y}{cid_of[ch]} is already added - its models/settings will be updated.{X}")
 
     mode = "1"
     if len(picked) > 1:
@@ -527,26 +475,25 @@ def main() -> int:
     for ch in picked:
         n = skip[ch]
         tname = next(v[1] for v in TRACKERS.values() if v[0] == trk[ch])
-        print(f"  {prefix}_CH{ch:02d}  ->  {MODELS[plan[ch]][0]}, detection "
+        print(f"  {cid_of[ch]}  ->  {MODELS[plan[ch]][0]}, detection "
               + ("every frame" if n == 0 else f"every {n + 1}th frame (skip {n})").replace("1th", "1st")
               + f", tracker {tname}")
         for m, ids in det[ch].items():
             print(f"      {D}{m.replace('_', ' ')} classes:{X} {names_of(m, ids)}")
         for m, (c_, i_) in sens[ch].items():
             print(f"      {D}{m.replace('_', ' ')} sensitivity:{X} confidence {c_:g}" + (f", IoU {i_:g}" if i_ is not None else ""))
-    if input(f"\n{B}Add and start these cameras? [Y/n]{X}: ").strip().lower() == "n":
+    if input(f"\n{B}Add and start these streams? [Y/n]{X}: ").strip().lower() == "n":
         print("Cancelled.")
         return 0
 
     for ch in picked:
-        cid = f"{prefix}_CH{ch:02d}"
+        cid = cid_of[ch]
         _, _, items, cascade = MODELS[plan[ch]]
-        body = {"id": cid, "name": f"{prefix} channel {ch}", "stream_mode": "annotated",
-                "rtsp_url": rtsp_url(ip, port, tpl.format(ch=ch, sub=0, sub1=1), user, pw, False),
-                "username": user, "password": pw}
+        body = {"id": cid, "name": mask(urls[ch])[:120], "stream_mode": "annotated", "rtsp_url": urls[ch]}
         r = api.call("POST", "/cameras", json=body)
         if r.status_code == 409:
-            print(f"  {Y}{cid} already exists - its models are being updated{X}")
+            print(f"  {Y}{cid} already exists - its address and models are being updated{X}")
+            api.call("PATCH", f"/cameras/{cid}", json={"rtsp_url": urls[ch]})
         elif r.status_code >= 300:
             print(f"  {R}{cid}: could not add ({r.status_code}) {r.text[:150]}{X}")
             continue

@@ -13,7 +13,7 @@ Rules
 * Model files (onnx, engine, calibration, labels, ...) must stay inside the model repository, no ``..``, no other folders.
 * Settings that name a function must be plain identifiers.
 * Per-class settings (class_attrs) are allow-listed too, and must be numbers.
-* Camera sources must be rtsp:// or rtsps:// (file:// only when ALLOW_FILE_SOURCES is on, for benchmarks).
+* Camera sources must be rtsp(s)://, rtmp(s)://, or http(s):// (RTSP, RTMP, HLS, MJPEG) (file:// only when ALLOW_FILE_SOURCES is on, for benchmarks).
 """
 from __future__ import annotations
 
@@ -152,11 +152,14 @@ def check_stage(stage: dict[str, Any], model_dir: str, lib_dirs: list[str]) -> l
     return problems
 
 
+STREAM_SCHEMES = ("rtsp://", "rtsps://", "rtmp://", "rtmps://", "http://", "https://")
+
+
 def check_source(src: dict[str, Any], allow_file: bool = False) -> list[str]:
     uri = str(src.get("uri") or src.get("rtsp_url") or "")
-    ok = uri.startswith(("rtsp://", "rtsps://")) or (allow_file and uri.startswith("file://"))
+    ok = uri.lower().startswith(STREAM_SCHEMES) or (allow_file and uri.startswith("file://"))
     if not ok or "\x00" in uri or "\n" in uri or "\r" in uri:
-        return [f"camera {src.get('camera_id', '?')}: source address must start with rtsp:// or rtsps://"]
+        return [f"camera {src.get('camera_id', '?')}: source address must start with rtsp://, rtsps://, rtmp://, rtmps://, http:// or https://"]
     return []
 
 

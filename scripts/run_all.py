@@ -4,8 +4,8 @@
     python scripts/run_all.py --watch    # same, then keep refreshing the table every 5 s (Ctrl+C to stop watching)
     python scripts/run_all.py --status   # only print the table (does not start anything)
 
-Credentials are read from .env (BOOTSTRAP_ADMIN_PASSWORD). Cameras must already be registered
-(see scripts/register_cameras.py); this script starts them and shows their state.
+Credentials are read from .env (BOOTSTRAP_ADMIN_PASSWORD). Streams must already be added
+(run add_stream.bat); this script starts them and shows their state.
 """
 from __future__ import annotations
 
@@ -112,10 +112,13 @@ _reach_cache: dict[tuple[str, int], tuple[float, bool]] = {}
 
 
 def _cam_host(c: dict):
-    """(ip, port) of the camera's RTSP address, or None."""
+    """(host, port) of the stream address (any scheme), or None."""
     import re as _re
-    m = _re.match(r"rtsps?://(?:[^@/]*@)?([^:/]+)(?::(\d+))?", c.get("rtsp_url") or "")
-    return (m.group(1), int(m.group(2) or 554)) if m else None
+    m = _re.match(r"(rtsps?|rtmps?|https?)://(?:[^@/]*@)?([^:/]+)(?::(\d+))?", c.get("rtsp_url") or "", _re.I)
+    if not m:
+        return None
+    default = {"rtsp": 554, "rtsps": 322, "rtmp": 1935, "rtmps": 443, "http": 80, "https": 443}[m.group(1).lower()]
+    return (m.group(2), int(m.group(3) or default))
 
 
 def _reachable(ip: str, port: int) -> bool:
@@ -257,7 +260,7 @@ def main() -> int:
 
         cams = cameras(api)
         if not cams:
-            print(f"{Y}No cameras registered yet - add them with scripts/register_cameras.py{X}")
+            print(f"{Y}No streams added yet - run add_stream.bat{X}")
         for c in cams:
             if c["status"] not in ("RUNNING", "STARTING", "SCHEDULED"):
                 api.post(f"/cameras/{c['id']}/start")

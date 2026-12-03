@@ -147,12 +147,12 @@ Outside Docker, two small helpers run on your PC: `scripts/live_viewer.py` (the 
 
 ## 5. What happens when you add a camera
 
-Example: you run `add_camera.bat` and add channel 5 with the person model.
+Example: you run `add_stream.bat`, paste a stream address and pick the person model.
 
 ```
- 1. add_camera.py   asks IP, user, password, channels, model, classes, tracker,
+ 1. add_stream.py   asks stream address(es), model, classes, tracker,
                     detection frequency, confidence / IoU
- 2.                 tests the RTSP address with ffprobe (one login attempt, stops on a wrong password)
+ 2.                 tests the stream address with ffprobe (RTSP, RTMP, HLS, MJPEG)
  3. -> API          POST /cameras           camera saved in PostgreSQL (password encrypted)
                     POST /cameras/{id}/models   which model(s) + your settings saved
                     POST /cameras/{id}/start    desired_state = RUNNING
@@ -441,7 +441,7 @@ Order when everything starts: PostgreSQL and Kafka, then `migrate` (tables), the
 | `start_services.bat` | Start all Docker services (optionally analytics and monitoring) |
 | `stop_services.bat` | Stop them, keeping the containers |
 | `run_all.bat` | Start services, register models, start all cameras, open the live viewer, show a status table |
-| `add_camera.bat` | Add cameras interactively (IP, login, channels, model, classes, tracker, detection frequency, confidence and IoU) |
+| `add_stream.bat` | Add streams by address - RTSP, RTMP, HLS, MJPEG (model, classes, tracker, detection frequency, confidence and IoU) |
 | `delete_camera.bat` | Delete cameras by number or ID |
 | `scripts/run_all.py --status` | Print the status table only |
 

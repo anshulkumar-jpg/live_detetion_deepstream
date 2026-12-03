@@ -181,7 +181,8 @@ class PipelineGroup:
         b.set_property("gpu-id", self.gpu)
         b.set_property("rtsp-reconnect-interval", self.s.rtsp_reconnect_interval_s)
         b.set_property("rtsp-reconnect-attempts", self.s.rtsp_reconnect_attempts)
-        b.set_property("latency", self.s.rtsp_latency_ms)
+        if uri.startswith("rtsp"):  # latency/TCP only apply to RTSP; RTMP, HLS and HTTP/MJPEG use their own buffering
+            b.set_property("latency", self.s.rtsp_latency_ms)
         if uri.startswith("rtsp") and self.s.rtsp_tcp:
             b.set_property("select-rtp-protocol", 4)  # TCP only
         if uri.startswith("file://"):

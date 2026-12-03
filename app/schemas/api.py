@@ -23,6 +23,11 @@ from app.db.models import (
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 
 
+# Any live stream address: RTSP, RTMP, HLS (.m3u8) or plain HTTP/MJPEG. (Field is still called rtsp_url for API compatibility.)
+STREAM_URL_RE = re.compile(r"^(rtsp|rtsps|rtmp|rtmps|http|https)://[^\s]+$", re.IGNORECASE)
+STREAM_URL_MSG = "stream url must start with rtsp://, rtsps://, rtmp://, rtmps://, http:// or https://"
+
+
 def _check_id(v: str) -> str:
     if not ID_RE.match(v):
         raise ValueError("must match [A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
@@ -98,8 +103,8 @@ class CameraCreate(CameraBase):
     @field_validator("rtsp_url")
     @classmethod
     def _rtsp(cls, v: str) -> str:
-        if not re.match(r"^(rtsp|rtsps)://[^\s]+$", v):
-            raise ValueError("rtsp_url must be rtsp:// or rtsps://")
+        if not STREAM_URL_RE.match(v):
+            raise ValueError(STREAM_URL_MSG)
         return v
 
 
@@ -124,8 +129,8 @@ class CameraUpdate(BaseModel):
     @field_validator("rtsp_url")
     @classmethod
     def _rtsp(cls, v: str | None) -> str | None:
-        if v is not None and not re.match(r"^(rtsp|rtsps)://[^\s]+$", v):
-            raise ValueError("rtsp_url must be rtsp:// or rtsps://")
+        if v is not None and not STREAM_URL_RE.match(v):
+            raise ValueError(STREAM_URL_MSG)
         return v
 
 
