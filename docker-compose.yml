@@ -1,7 +1,5 @@
 # Single NVIDIA GPU server deployment.
-#   docker compose up -d                                  core: control plane + GPU agent + video
-#   docker compose --profile analytics up -d              + MTMC, Milvus, Logstash, Elasticsearch, Kibana
-#   docker compose --profile monitoring up -d             + Prometheus, Grafana, Kafka exporter
+#   docker compose up -d      control plane (API, scheduler), GPU agent, Kafka, PostgreSQL, MediaMTX, Envoy
 # Requires: Docker Engine, NVIDIA driver, NVIDIA Container Toolkit; secrets in .env (see .env.example).
 
 x-app-env: &app-env
@@ -149,6 +147,7 @@ services:
     environment:
       <<: *app-env
       MODEL_REPOSITORY_DIR: /models
+      STREAMMUX_LIVE_SOURCE: ${STREAMMUX_LIVE_SOURCE:-false}   # HLS/HTTP cameras deliver in bursts; true is for RTSP
       SOURCE_STALL_TIMEOUT_S: ${SOURCE_STALL_TIMEOUT_S:-20}   # HLS/MJPEG cameras deliver in bursts; 5 s marked them as stalled
       NVIDIA_DRIVER_CAPABILITIES: compute,utility,video
       MEDIAMTX_PUBLISH_TOKEN: ${MEDIAMTX_PUBLISH_TOKEN:?set MEDIAMTX_PUBLISH_TOKEN}   # used to publish annotated video

@@ -102,6 +102,7 @@ class Settings(BaseSettings):
     tracker_config_dir: str = "/opt/nvidia/deepstream/deepstream/samples/configs/deepstream-app"
     source_stall_timeout_s: float = 5.0
     source_readd_backoff_s: float = 15.0
+    source_restart_after_s: float = 45.0  # a source silent for this long is rebuilt (HLS/HTTP do not reconnect by themselves)
     rtsp_reconnect_interval_s: int = 10
     rtsp_reconnect_attempts: int = -1
     rtsp_latency_ms: int = 200
@@ -109,6 +110,9 @@ class Settings(BaseSettings):
     streammux_width: int = 1920
     streammux_height: int = 1080
     streammux_batched_push_timeout_us: int = 40000
+    # True: frames are timed against the wall clock (RTSP cameras). HLS/HTTP streams deliver in bursts (a whole segment at once),
+    # so with True the muxer drops the "late" frames of every burst; set False for HLS/HTTP sources.
+    streammux_live_source: bool = True
     detection_event_interval_frames: int = 15
     embedding_interval_frames: int = 30
     events_max_per_second_per_camera: int = 60

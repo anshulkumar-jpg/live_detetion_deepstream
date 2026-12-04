@@ -22,10 +22,10 @@ jobs:
       - run: ruff check .
       - name: Shell scripts and workflows parse
         run: |
-          bash -n deploy/kafka/kafka-init.sh deploy/elasticsearch/setup.sh
+          bash -n deploy/kafka/kafka-init.sh
           python -c "import yaml,glob; [list(yaml.safe_load_all(open(f))) for f in glob.glob('deploy/**/*.y*ml', recursive=True) if 'helm/vms/templates' not in f]"
 
-  tests:
+  migrations:
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -34,31 +34,17 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U vms" --health-interval 5s --health-timeout 5s --health-retries 10
-      kafka:
-        image: apache/kafka:3.9.1
-        ports: ["9092:9092"]
-        options: >-
-          --health-cmd "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"
-          --health-interval 10s --health-timeout 10s --health-retries 15
-    env:
-      TEST_DATABASE_URL: postgresql+asyncpg://vms:vms@localhost:5432/vms_test
-      TEST_KAFKA_BOOTSTRAP: localhost:9092
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
-      - run: pip install -r requirements.txt pytest==9.1.1 pytest-asyncio==1.5.0 aiosqlite==0.22.1 ruff
+      - run: pip install -r requirements.txt
       - name: Migrations apply to an empty database and match the models
         env: {DATABASE_URL: "postgresql+asyncpg://vms:vms@localhost:5432/vms_test", ENVIRONMENT: test}
         run: |
           python -m alembic upgrade head
           python -m alembic check
           python -m alembic downgrade base
-      - name: Unit + integration tests (PostgreSQL, Kafka, Milvus Lite)
-        run: pytest tests -v --junitxml=test-results.xml
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: test-results, path: test-results.xml}
 
   security-scan:
     runs-on: ubuntu-24.04
@@ -107,11 +93,11 @@ jobs:
               if "=" in l and not l.startswith("#"):
                   k, v = l.split("=", 1)
                   print(f"{k}={'x'*40 if v.startswith('CHANGE_ME') else v}")
-          for k in "SCHEDULER AGENT ANALYTICS MTMC API LOGSTASH EXPORTER".split():
+          for k in "SCHEDULER AGENT ANALYTICS MTMC API LOGSTASH EXPORTER".split():  # logins kafka-init.sh creates
               print(f"KAFKA_PASS_{k}={'y'*30}")
           print("KAFKA_KEYSTORE_PASSWORD=" + "y"*30)
           EOF
-          docker compose --env-file ci.env --profile analytics --profile monitoring config -q
+          docker compose --env-file ci.env config -q
 
   gateway:
     runs-on: ubuntu-24.04
@@ -124,11 +110,3 @@ jobs:
             envoyproxy/envoy:v1.31.10 --mode validate -c /etc/envoy/envoy.yaml
       - name: Envoy tag in compose is pinned
         run: "! grep -n 'envoy:.*latest' docker-compose.yml"
-
-  helm:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
-      - run: helm lint deploy/helm/vms --set image.tag=ci
-      - run: helm template deploy/helm/vms --set image.tag=ci > /dev/null

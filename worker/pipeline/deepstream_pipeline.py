@@ -54,6 +54,7 @@ class SourceSlot:
     reason: str | None = None
     stats: SourceStats | None = None
     readd_at: float | None = None
+    attached_at: float = 0.0  # monotonic time the source bin was last created
 
 
 class PipelineError(RuntimeError):
@@ -109,7 +110,7 @@ class PipelineGroup:
 
     def _build_core(self) -> None:
         self.mux = self._make("nvstreammux", "mux", batch_size=self.capacity, width=self.mux_w, height=self.mux_h,
-                              batched_push_timeout=self.s.streammux_batched_push_timeout_us, live_source=True,
+                              batched_push_timeout=self.s.streammux_batched_push_timeout_us, live_source=self.s.streammux_live_source,
                               gpu_id=self.gpu, attach_sys_ts=True)
         chain = [self.mux]
         cfgs = write_stage_configs(self.plan, self.gpu, self.s.model_repository_dir, self.config_dir)
@@ -230,6 +231,7 @@ class PipelineGroup:
             b.connect("pad-added", self._on_src_pad, slot)
         self.pipeline.add(b)
         slot.bin = b
+        slot.attached_at = time.monotonic()
         if mjpeg:
             self._on_src_pad(b, b.get_static_pad("src"), slot)  # static pad: no pad-added signal
         self._attach_output(slot)
@@ -560,6 +562,17 @@ class PipelineGroup:
                 if slot.status == "RUNNING" and last is not None and now - last > self.s.source_stall_timeout_s:
                     slot.status, slot.reason = "RECONNECTING", f"no frames for {now - last:.0f}s"
                     self.on_event("SOURCE_RECONNECTING", {"camera_id": slot.camera_id, "reason": slot.reason})
+                    continue
+                # nvurisrcbin only reconnects RTSP by itself. An HLS/HTTP source that goes silent without an error would stay
+                # stalled for ever, so a source that has been silent (or never started) for too long is rebuilt.
+                if slot.bin is not None:
+                    restart_after = self.s.source_restart_after_s
+                    silent = (slot.status == "RECONNECTING" and last is not None and now - last > restart_after)
+                    never_started = (slot.status == "STARTING" and now - slot.attached_at > restart_after * 2)
+                    if silent or never_started:
+                        reason = "no frames, rebuilding the source" if silent else "no first frame, rebuilding the source"
+                        self.on_event("SOURCE_RECONNECTING", {"camera_id": slot.camera_id, "reason": reason})
+                        self.remove_source(slot.camera_id, reason, readd=True)
         return True
 
     # ------------------------------------------------------------- lifecycle
