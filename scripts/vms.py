@@ -32,10 +32,6 @@ GENERATED = {
     "MEDIAMTX_PUBLISH_TOKEN": lambda: secrets.token_urlsafe(32),
     "COMMAND_SIGNING_KEY": lambda: secrets.token_urlsafe(48),
     "BOOTSTRAP_ADMIN_PASSWORD": lambda: secrets.token_urlsafe(18),
-    "GRAFANA_ADMIN_PASSWORD": lambda: secrets.token_urlsafe(18),
-    "ELASTIC_PASSWORD": lambda: secrets.token_urlsafe(24),
-    "KIBANA_SYSTEM_PASSWORD": lambda: secrets.token_urlsafe(24),
-    "LOGSTASH_ES_PASSWORD": lambda: secrets.token_urlsafe(24),
 }
 ROTATABLE = {"jwt": "JWT_SECRET", "credential": "CREDENTIAL_ENCRYPTION_KEY", "command": "COMMAND_SIGNING_KEY",
              "publish": "MEDIAMTX_PUBLISH_TOKEN"}

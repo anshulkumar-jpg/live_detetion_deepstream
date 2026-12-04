@@ -1,7 +1,5 @@
 # Single NVIDIA GPU server deployment.
-#   docker compose up -d                                  core: control plane + GPU agent + video
-#   docker compose --profile analytics up -d              + MTMC, Milvus, Logstash, Elasticsearch, Kibana
-#   docker compose --profile monitoring up -d             + Prometheus, Grafana, Kafka exporter
+#   docker compose up -d      control plane (API, scheduler), GPU agent, Kafka, PostgreSQL, MediaMTX, Envoy
 # Requires: Docker Engine, NVIDIA driver, NVIDIA Container Toolkit; secrets in .env (see .env.example).
 
 x-app-env: &app-env

@@ -102,6 +102,7 @@ class Settings(BaseSettings):
     tracker_config_dir: str = "/opt/nvidia/deepstream/deepstream/samples/configs/deepstream-app"
     source_stall_timeout_s: float = 5.0
     source_readd_backoff_s: float = 15.0
+    source_restart_after_s: float = 45.0  # a source silent for this long is rebuilt (HLS/HTTP do not reconnect by themselves)
     rtsp_reconnect_interval_s: int = 10
     rtsp_reconnect_attempts: int = -1
     rtsp_latency_ms: int = 200
