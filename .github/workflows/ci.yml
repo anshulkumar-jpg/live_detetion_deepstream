@@ -71,9 +71,11 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 image             --severity CRITICAL --exit-code 1 --ignore-unfixed vms-api:ci
       - name: Check the GPU worker Dockerfile (the base image is ~10 GB, so CI checks it instead of building it)
         run: docker build --check -f docker/Dockerfile.worker .
+      - name: Check the CPU worker Dockerfile
+        run: docker build --check -f docker/Dockerfile.cpu .
       - name: Every COPY source of the worker image exists in the repository
         run: |
-          for p in requirements.txt app worker scripts config; do test -e "$p" || { echo "missing: $p"; exit 1; }; done
+          for p in requirements.txt requirements-cpu.txt app worker scripts config; do test -e "$p" || { echo "missing: $p"; exit 1; }; done
           test -f config/models/models.yaml
       - name: Compose files are valid
         run: |

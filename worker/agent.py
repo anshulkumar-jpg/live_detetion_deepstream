@@ -267,10 +267,10 @@ async def main() -> None:
     if s.environment == "production":
         s.validate_for_production(needs_publish_token=True, needs_command_key=not s.allow_unsigned_commands)
     start_http_server(int(os.environ.get("METRICS_PORT", "9102")))
-    from app.services.gpu import NvmlCollector
+    from app.services.gpu import CpuCollector, NvmlCollector
 
     try:
-        collector = NvmlCollector()
+        collector = CpuCollector() if s.compute_mode == "cpu" else NvmlCollector()
     except Exception as e:
         log.error("NVML unavailable (%s): no GPU telemetry -> scheduler will not admit cameras on this node", e)
         collector = None

@@ -81,6 +81,31 @@ class NvmlCollector:
             pass
 
 
+class CpuCollector:
+    """COMPUTE_MODE=cpu: report the server as one pseudo "GPU" so the scheduler can admit streams on it.
+    Memory is the server's RAM; utilisation is left out (None) so only the stream limit and RAM limit decide."""
+
+    def __init__(self) -> None:
+        import psutil
+
+        self.ps = psutil
+        self.name = f"CPU ({psutil.cpu_count(logical=True)} cores)"
+
+    def collect(self) -> list[dict[str, Any]]:
+        mem = self.ps.virtual_memory()
+        return [{
+            "index": 0, "uuid": "cpu-0", "name": self.name, "driver_version": "cpu",
+            "memory_total_mb": mem.total / 2**20, "memory_used_mb": mem.used / 2**20,
+            "memory_free_mb": mem.available / 2**20,
+            "gpu_util_pct": None, "mem_bw_util_pct": None, "decoder_util_pct": None, "encoder_util_pct": None,
+            "temperature_c": None, "power_w": None, "power_limit_w": None, "processes": [],
+            "collected_at": datetime.now(timezone.utc).isoformat(),
+        }]
+
+    def close(self) -> None:
+        pass
+
+
 # ------------------------------------------------------------- admission
 @dataclass
 class GpuSnapshot:

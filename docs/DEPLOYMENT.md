@@ -28,6 +28,36 @@ Everything else (API, Kafka, PostgreSQL, MediaMTX control API) is only reachable
 
 **WebRTC from outside the host.** Set `WEBRTC_ADDITIONAL_HOSTS` in `.env` (comma separated, e.g. `127.0.0.1,localhost,10.0.0.5`) to the address(es) browsers use to reach this server. No machine-specific address is committed.
 
+## 1b. A server without a GPU (CPU mode)
+
+DeepStream needs an NVIDIA GPU. On a CPU-only server (for example an AWS `t3a.xlarge`) the stack can run the video
+analysis on the CPU instead. It is **much slower**: about 2 to 3 analysed frames a second per stream on a few streams, and no
+GPU tracker or NVENC. Use it for a demo or a small test, not for production load.
+
+1. Skip the NVIDIA driver, the NVIDIA Container Toolkit and the NGC login. Docker and Docker Compose are enough.
+2. `python3 scripts/vms.py init` (the new `.env` has `COMPOSE_PROFILES=cpu`). Then keep these values in `.env`:
+
+   ```
+   COMPOSE_PROFILES=cpu
+   DEFAULT_MAX_STREAMS_PER_GPU=2     # streams the server may run (4 vCPU: 2 is realistic)
+   CAMERAS_PER_WORKER=2
+   CPU_PROCESS_FPS=5                 # frames a second analysed per stream (lower = less CPU)
+   ```
+
+3. Copy the model folders into `./models` (only the `.onnx` files are used in CPU mode) and build and start:
+
+   ```bash
+   docker compose build
+   docker compose up -d
+   ```
+
+   The `cpu-agent` service (`docker/Dockerfile.cpu`) replaces `gpu-agent`. Switch back with `COMPOSE_PROFILES=gpu`.
+4. Register the models and add streams exactly as in section 1.
+
+What differs from the GPU worker: primary detector models only (posture and Re-ID models are skipped), every NVIDIA tracker is
+replaced by ByteTrack, and the annotated video is encoded by `ffmpeg` (libx264) at `CPU_OUTPUT_WIDTH` pixels wide. Set `CPU_DEBUG=1` to
+log how long each stage takes.
+
 ## 2. Security checklist
 
 - Secrets come only from the environment (`.env`). Production startup refuses missing or weak secrets.

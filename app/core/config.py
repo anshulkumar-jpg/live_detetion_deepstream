@@ -113,6 +113,13 @@ class Settings(BaseSettings):
     # True: frames are timed against the wall clock (RTSP cameras). HLS/HTTP streams deliver in bursts (a whole segment at once),
     # so with True the muxer drops the "late" frames of every burst; set False for HLS/HTTP sources.
     streammux_live_source: bool = True
+    # ---- compute mode ---------------------------------------------------
+    # gpu = DeepStream on an NVIDIA GPU (default). cpu = ONNX Runtime on the CPU, for servers without a GPU: much slower,
+    # only a few streams; see worker/cpu/pipeline.py
+    compute_mode: str = "gpu"
+    cpu_process_fps: float = 5.0  # frames a second that each stream is analysed at in CPU mode
+    cpu_threads: int = 0          # ONNX Runtime threads (0 = all cores)
+    cpu_output_width: int = 960   # annotated video width in CPU mode (smaller = less CPU for encoding)
     detection_event_interval_frames: int = 15
     embedding_interval_frames: int = 30
     events_max_per_second_per_camera: int = 60

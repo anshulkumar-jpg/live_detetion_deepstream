@@ -1,0 +1,19 @@
+# CPU node agent + CPU workers, for a server WITHOUT an NVIDIA GPU (COMPUTE_MODE=cpu).
+# Much slower than the DeepStream image (docker/Dockerfile.worker): detection runs in ONNX Runtime on the CPU.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 DEEPSTREAM_CONFIG_DIR=/opt/vms/generated \
+    MODEL_REPOSITORY_DIR=/models COMPUTE_MODE=cpu
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libglib2.0-0 curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd -r vms && useradd -r -g vms -d /opt/vms vms
+WORKDIR /opt/vms
+COPY requirements.txt requirements-cpu.txt ./
+RUN pip install -r requirements.txt -r requirements-cpu.txt
+COPY app ./app
+COPY worker ./worker
+COPY scripts ./scripts
+COPY config ./config
+RUN mkdir -p /opt/vms/generated && chown -R vms:vms /opt/vms/generated
+USER vms
+EXPOSE 9102
+CMD ["python", "-m", "worker.agent"]

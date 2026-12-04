@@ -39,6 +39,8 @@ Client ──HTTPS──▶ Envoy ──▶ FastAPI (control plane) ──▶ Po
 
 ## Quick start (single GPU server, Docker Compose)
 
+No NVIDIA GPU? Set `COMPOSE_PROFILES=cpu` in `.env` to run the analysis on the CPU (slow, a few streams): see `docs/DEPLOYMENT.md`, section 1b.
+
 Prerequisites: NVIDIA driver, Docker, [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/), and NGC access for the DeepStream base image. Full steps: `docs/DEPLOYMENT.md`.
 
 ```bash

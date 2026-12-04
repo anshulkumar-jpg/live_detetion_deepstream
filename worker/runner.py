@@ -77,9 +77,12 @@ def main() -> int:
 
     pipeline_event("WORKER_STARTING", {"spec_generation": gen})
     try:
-        from worker.pipeline.deepstream_pipeline import GLib, PipelineError, PipelineGroup
-    except Exception as e:  # DeepStream runtime not present
-        pipeline_event("WORKER_FAILED", {"reason": f"DeepStream runtime unavailable: {e}"})
+        if s.compute_mode == "cpu":  # no GPU: ONNX Runtime on the CPU
+            from worker.cpu.pipeline import GLib, PipelineError, PipelineGroup
+        else:
+            from worker.pipeline.deepstream_pipeline import GLib, PipelineError, PipelineGroup
+    except Exception as e:  # DeepStream runtime (or the CPU libraries) not present
+        pipeline_event("WORKER_FAILED", {"reason": f"{s.compute_mode} runtime unavailable: {e}"})
         bus.flush()
         return 3
 

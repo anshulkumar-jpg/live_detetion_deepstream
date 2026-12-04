@@ -26,11 +26,17 @@ except ImportError:  # run as "python scripts/x.py"
     from _tls import tls_verify
 
 ROOT = Path(__file__).resolve().parent.parent
-CORE = ["postgres", "kafka", "migrate", "api", "scheduler", "mediamtx", "envoy", "gpu-agent"]
+CORE = ["postgres", "kafka", "migrate", "api", "scheduler", "mediamtx", "envoy"]  # + the agent: see agent_service()
 G, Y, R, C, D, B, X = "\033[32m", "\033[33m", "\033[31m", "\033[36m", "\033[2m", "\033[1m", "\033[0m"
 
 if os.name == "nt":
     os.system("")  # enable ANSI colours in the Windows console
+
+
+def agent_service(env: dict[str, str]) -> str:
+    """The video-analysis service: cpu-agent when COMPOSE_PROFILES contains "cpu" (no GPU), otherwise gpu-agent."""
+    profiles = (os.environ.get("COMPOSE_PROFILES") or env.get("COMPOSE_PROFILES") or "").split(",")
+    return "cpu-agent" if "cpu" in [p.strip() for p in profiles] else "gpu-agent"
 
 
 def say(msg: str) -> None:
@@ -238,8 +244,9 @@ def main() -> int:
 
     if not a.status:
         ensure_docker()
-        say("Starting services (database, Kafka, API, scheduler, video server, GPU agent)...")
-        r = run(["docker", "compose", "up", "-d", *CORE])
+        agent = agent_service(env)
+        say(f"Starting services (database, Kafka, API, scheduler, video server, {agent})...")
+        r = run(["docker", "compose", "up", "-d", *CORE, agent])
         if r.returncode != 0:
             sys.exit(f"{R}docker compose failed:{X}\n{r.stderr[-1500:]}")
 

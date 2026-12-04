@@ -140,9 +140,12 @@ services:
       retries: 5
     expose: ["9101"]
 
+  # Video analysis runs on ONE of these two agents (COMPOSE_PROFILES in .env picks it):
+  #   gpu = DeepStream on an NVIDIA GPU (fast).   cpu = ONNX Runtime on the CPU (slow, only a few streams).
   gpu-agent:
     build: {context: ., dockerfile: docker/Dockerfile.worker}
     image: vms-worker:latest
+    profiles: [gpu]
     restart: unless-stopped
     environment:
       <<: *app-env
@@ -162,6 +165,35 @@ services:
       resources:
         reservations:
           devices: [{driver: nvidia, count: all, capabilities: [gpu, video, compute, utility]}]
+    depends_on:
+      kafka: {condition: service_healthy}
+      scheduler: {condition: service_started}
+    stop_grace_period: 30s
+    expose: ["9102"]
+
+  cpu-agent:
+    build: {context: ., dockerfile: docker/Dockerfile.cpu}
+    image: vms-cpu-worker:latest
+    profiles: [cpu]
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      COMPUTE_MODE: cpu
+      NODE_ID: ${CPU_NODE_ID:-cpu-node-1}   # its own id: a node id + gpu index pair must be unique in the database
+      MODEL_REPOSITORY_DIR: /models
+      CPU_PROCESS_FPS: ${CPU_PROCESS_FPS:-5}          # frames a second analysed per stream
+      CPU_THREADS: ${CPU_THREADS:-0}                  # 0 = all cores
+      CPU_OUTPUT_WIDTH: ${CPU_OUTPUT_WIDTH:-960}      # annotated video width
+      CPU_DEBUG: ${CPU_DEBUG:-}                       # 1 = log the time each stage takes
+      SOURCE_STALL_TIMEOUT_S: ${SOURCE_STALL_TIMEOUT_S:-20}
+      MEDIAMTX_PUBLISH_TOKEN: ${MEDIAMTX_PUBLISH_TOKEN:?set MEDIAMTX_PUBLISH_TOKEN}
+      COMMAND_SIGNING_KEY: ${COMMAND_SIGNING_KEY:?set COMMAND_SIGNING_KEY}
+      KAFKA_SASL_USERNAME: vms-agent
+      KAFKA_SASL_PASSWORD: ${KAFKA_PASS_AGENT:?run python scripts/make_kafka_security.py first}
+    volumes:
+      - ${MODEL_REPOSITORY_HOST_DIR:-./models}:/models:ro
+      - cpugenerated:/opt/vms/generated   # its own volume: it is created owned by the non-root user of this image
+      - ./deploy/kafka/certs/ca.pem:/etc/kafka-ca/ca.pem:ro
     depends_on:
       kafka: {condition: service_healthy}
       scheduler: {condition: service_started}
@@ -194,3 +226,4 @@ volumes:
   pgdata: {}
   kafkadata: {}
   generated: {}
+  cpugenerated: {}

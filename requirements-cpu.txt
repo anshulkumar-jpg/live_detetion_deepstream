@@ -1,0 +1,4 @@
+# Extra libraries of the CPU worker (docker/Dockerfile.cpu), on top of requirements.txt
+onnxruntime==1.31.0
+opencv-python-headless==4.12.0.88
+psutil==7.1.3
