@@ -57,7 +57,7 @@ jobs:
         run: pip-audit -r requirements.txt --no-deps --disable-pip || pip-audit -r requirements.txt
       - name: Trivy - repository files, secrets and misconfiguration
         run: |
-          docker run --rm -v "$PWD:/src" aquasec/trivy:0.57.1 fs --scanners vuln,secret,misconfig             --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed /src
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.57.1 fs --scanners vuln,secret,misconfig             --severity CRITICAL,HIGH --exit-code 1 --ignore-unfixed --ignorefile /src/.trivyignore /src
 
   images:
     runs-on: ubuntu-24.04

@@ -1,0 +1,3 @@
+# The GPU agent image (docker/Dockerfile.worker) runs as root on purpose: it starts the DeepStream worker
+# processes and needs the NVIDIA runtime. docker/Dockerfile.api runs as a non-root user.
+AVD-DS-0002
