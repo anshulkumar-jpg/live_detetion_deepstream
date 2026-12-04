@@ -8,7 +8,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Stopping all DeepStream VMS services - the containers are kept, only stopped...
-docker compose --profile analytics --profile monitoring stop
+docker compose stop
 echo.
 echo Done. The containers still exist, stopped. Start them again with start_services.bat
 pause

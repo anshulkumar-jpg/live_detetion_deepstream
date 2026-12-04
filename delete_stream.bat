@@ -1,5 +1,5 @@
 @echo off
-title Delete camera - DeepStream VMS
+title Delete stream - DeepStream VMS
 cd /d "%~dp0"
 where python >nul 2>&1
 if errorlevel 1 (
@@ -14,6 +14,6 @@ if not exist ".env" (
 )
 REM The script checks the gateway's TLS certificate. A self-signed certificate at deploy\envoy\certs\tls.crt is trusted
 REM automatically; for another CA set VMS_CA_BUNDLE=path\to\ca.pem before running.
-python scripts\delete_camera.py %*
+python scripts\delete_stream.py %*
 echo.
 pause

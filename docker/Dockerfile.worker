@@ -13,10 +13,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && (/opt/nvidia/deepstream/deepstream/user_additional_install.sh || true)
 WORKDIR /opt/vms
-COPY requirements-worker.txt .
+COPY requirements.txt .
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 # --ignore-installed: the image ships Debian-packaged cryptography/PyJWT that pip cannot uninstall (no RECORD file)
-RUN pip3 install --ignore-installed -r requirements-worker.txt && pip3 install "${PYDS_WHEEL_URL}"
+RUN pip3 install --ignore-installed -r requirements.txt && pip3 install "${PYDS_WHEEL_URL}"
 
 # YOLO bbox parser for nvinfer (expects output [B, N, 6] = x1,y1,x2,y2,score,class; see scripts/onnx_add_yolo_decode.py).
 # Built from the open-source marcoslucianops/DeepStream-Yolo repo.

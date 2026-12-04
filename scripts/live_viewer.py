@@ -53,14 +53,14 @@ def video_token(path: str) -> str:
     with lock:
         v = vtok.get(cam)
         if not v or time.time() - v[1] > 180:  # tokens live 5 minutes by default
-            r = client.get(f"{a.api}/api/v1/cameras/{cam}/stream", headers={"Authorization": f"Bearer {token()}"})
+            r = client.get(f"{a.api}/api/v1/streams/{cam}/video", headers={"Authorization": f"Bearer {token()}"})
             r.raise_for_status()
             v = vtok[cam] = (r.json()["video_token"], time.time())
         return v[0]
 
 
 def cameras():
-    r = client.get(f"{a.api}/api/v1/cameras", params={"limit": 200}, headers={"Authorization": f"Bearer {token()}"})
+    r = client.get(f"{a.api}/api/v1/streams", params={"limit": 200}, headers={"Authorization": f"Bearer {token()}"})
     d = r.json()
     d = d.get("items", d) if isinstance(d, dict) else d
     return [(c["id"], ",".join(m["model_id"] for m in c["models"])) for c in d if c["status"] == "RUNNING"]

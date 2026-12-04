@@ -11,7 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
-from app.api.v1 import analytics, auth, cameras, internal, models, workers_gpu
+from app.api.v1 import auth, internal, models
+from app.api.v1 import streams as streams_api
 from app.bus.kafka import InMemoryBus
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging, request_id_var
@@ -92,8 +93,10 @@ def create_app(settings: Settings | None = None, bus=None, streams=None) -> Fast
         return JSONResponse(status_code=500, content={"detail": "internal error", "request_id": request_id_var.get()})
 
     prefix = "/api/v1"
-    for r in (auth.router, cameras.router, models.router, workers_gpu.workers, workers_gpu.gpu, analytics.router):
+    for r in (auth.router, models.router):
         app.include_router(r, prefix=prefix)
+    app.include_router(streams_api.router, prefix=f"{prefix}/streams")
+    app.include_router(streams_api.router, prefix=f"{prefix}/cameras", include_in_schema=False)  # old name, still works
     app.include_router(internal.router)
 
     @app.get("/health", tags=["system"])

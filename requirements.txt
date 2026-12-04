@@ -1,9 +1,16 @@
-# Control plane / analytics services (python:3.12 image). Versions are the ones the test suite ran against.
+# ONE requirements file for everything: the API, the scheduler and the GPU worker (DeepStream container).
+# pyds (DeepStream Python bindings) and PyGObject come from the NVIDIA image / Dockerfile.worker, not from pip.
+# Test and lint tools are NOT here (they do not belong in a production image):
+#   pip install -r requirements.txt pytest pytest-asyncio aiosqlite ruff
+
+# --- API + scheduler
 fastapi==0.163.1
 uvicorn[standard]==0.54.0
 SQLAlchemy[asyncio]==2.1.9
 asyncpg==0.32.0
 alembic==1.20.1
+
+# --- shared by every service
 pydantic==2.13.5
 pydantic-settings==2.16.3
 PyJWT==2.15.0
@@ -11,7 +18,10 @@ cryptography==50.0.1
 confluent-kafka==2.16.1
 prometheus-client==0.26.0
 httpx==0.28.1
-pymilvus==2.5.18  # matches Milvus server v2.5.x in docker-compose
-numpy==2.5.3
-nvidia-ml-py==13.615.71
 PyYAML==6.0.3
+nvidia-ml-py==13.615.71     # GPU telemetry (NVML)
+
+# --- GPU worker (python trackers: ByteTrack, OC-SORT, BoT-SORT, StrongSORT)
+# numpy must stay below 2.3 for the DeepStream image, and scipy 1.13 is the matching release.
+numpy==2.2.6
+scipy==1.13.1

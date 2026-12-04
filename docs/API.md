@@ -17,22 +17,16 @@ RTSP credentials are write-only. They can be given in the URL or as `username`/`
 | PATCH | /api/v1/auth/users/{name} | admin | change `role`, `is_active`, `password`, `sites`. Takes effect on the user's very next request. The last active admin cannot be disabled or demoted. |
 | DELETE | /api/v1/auth/users/{name} | admin | delete user |
 | POST | /api/v1/auth/users/{name}/revoke-tokens, /unlock | admin | log the user out everywhere / clear a sign-in lockout |
-| POST | /api/v1/cameras | operator | register; `id` is your camera id (e.g. `CAM_101`) |
-| POST | /api/v1/cameras/bulk | operator | up to 1,000 per call |
-| GET | /api/v1/cameras | viewer | `?status=&desired_state=&limit=&offset=` |
-| GET/PUT/DELETE | /api/v1/cameras/{id} | viewer/operator | PUT on pipeline fields bumps `config_generation`, which rebuilds only this camera's source. DELETE on a running camera returns 409 and requests a stop. |
-| POST | /api/v1/cameras/{id}/start · /stop | operator | 202; sets the desired state. Watch `status`: `SCHEDULED`, `STARTING`, `RUNNING`, `RECONNECTING`, `PENDING_CAPACITY`, `FAILED`, `STOPPED`. |
-| POST | /api/v1/cameras/{id}/models | operator | replaces the camera's model assignments (modes A/B/C, see below) |
-| GET | /api/v1/cameras/{id}/stream | viewer | HLS / WebRTC (WHEP) / RTSP URLs for `processed` (and `raw` only if `ALLOW_RAW_STREAMS=true`), plus `video_token`: valid for **this camera only**, for `video_token_expires_in` seconds (default 300). Give it to the player as `Authorization: Bearer <video_token>` or `?jwt=<video_token>` and ask again before it expires. The login token is not accepted by the video server. |
-| GET | /api/v1/cameras/{id}/stream/status | viewer | MediaMTX readiness, viewer count, tracks; records `stream_sessions` |
+| POST | /api/v1/streams | operator | add a stream by its address, `stream_url`: RTSP `rtsp://user:pass@host:554/path`, RTMP `rtmp://host/live/name`, HLS `http://host/path/index.m3u8` or HTTP/MJPEG `http://host/video` (type detected from the address; the old field name `rtsp_url` still works). `id` is your name for it (e.g. `CAM_101`) |
+| POST | /api/v1/streams/bulk | operator | up to 1,000 per call |
+| GET | /api/v1/streams | viewer | `?status=&desired_state=&limit=&offset=` |
+| GET/PUT/DELETE | /api/v1/streams/{id} | viewer/operator | PUT on pipeline fields bumps `config_generation`, which rebuilds only this camera's source. DELETE on a running camera returns 409 and requests a stop. |
+| POST | /api/v1/streams/{id}/start · /stop | operator | 202; sets the desired state. Watch `status`: `SCHEDULED`, `STARTING`, `RUNNING`, `RECONNECTING`, `PENDING_CAPACITY`, `FAILED`, `STOPPED`. |
+| POST | /api/v1/streams/{id}/models | operator | replaces the camera's model assignments (modes A/B/C, see below) |
+| GET | /api/v1/streams/{id}/video | viewer | HLS / WebRTC (WHEP) / RTSP URLs for `processed` (and `raw` only if `ALLOW_RAW_STREAMS=true`), plus `video_token`: valid for **this camera only**, for `video_token_expires_in` seconds (default 300). Give it to the player as `Authorization: Bearer <video_token>` or `?jwt=<video_token>` and ask again before it expires. The login token is not accepted by the video server. |
+| GET | /api/v1/streams/{id}/video/status | viewer | MediaMTX readiness, viewer count, tracks; records `stream_sessions` |
 | GET/POST | /api/v1/models | viewer/admin | register a model, optionally with its first version |
 | GET/PUT | /api/v1/models/{id} | viewer/admin | `new_version`, `activate_version` (also used for rollback), `enabled` |
-| GET | /api/v1/workers[/{id}[/metrics]] | viewer | state, cameras, heartbeat, per-source FPS/latency |
-| POST | /api/v1/workers/{id}/restart · /stop | operator | restart in place / stop (its cameras are rescheduled) |
-| GET | /api/v1/gpu/status · /metrics · /resources | viewer | devices, NVML history, admission view, pending cameras, capacity profiles |
-| POST | /api/v1/gpu/capacity-profiles | admin | measured capacity (written by `scripts/benchmark.py`) |
-| GET | /api/v1/events | viewer | track-level detections `?camera_id=&class_name=&model_id=&since=&until=` |
-| GET | /api/v1/analytics/summary · /cameras/{id} | viewer | tracks by class and camera, Re-ID identities, behavior events |
 | GET | /health · /ready · /metrics | - | liveness, readiness (database + bus), Prometheus |
 
 ## Model assignment modes
@@ -89,9 +83,11 @@ Every topic has a `<topic>.dlq` dead-letter queue. Failed messages land there wi
 ## Tokens
 
 * Login token (`aud: vms-api`, 60 min): opens the API. It is checked against the database on **every request**: the user must exist and be active, the token must belong to the user's current *token epoch* (raised by disable, role change, password change and "revoke tokens"), and it must not be logged out.
-* Video token (`aud: vms-video`, 5 min): minted by `GET /cameras/{id}/stream`, valid for one camera, useless on the API. The video server asks the API to approve each request, so disabling a user stops their video within seconds.
+* Video token (`aud: vms-video`, 5 min): minted by `GET /streams/{id}/video`, valid for one camera, useless on the API. The video server asks the API to approve each request, so disabling a user stops their video within seconds.
 * Tokens carry `iss: vms`; a token with the wrong audience or issuer is refused.
 
 ## Sites (multi-tenant)
 
 Every camera belongs to a `site` (default `default`). A user with `sites: ["siteA"]` sees only cameras, events and analytics of those sites; other cameras answer `404`. `sites: []` means all sites (the previous behaviour). Re-ID identities and behaviour totals span sites, so they are hidden from site-restricted users.
+
+> The old path `/api/v1/cameras/...` (and `/stream`, `rtsp_url`, `cameras`) still works so existing scripts keep running, but it is no longer shown in the interactive docs. Use `/api/v1/streams/...` in new code.

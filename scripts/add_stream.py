@@ -346,7 +346,7 @@ def main() -> int:
             sys.exit(f"{R}{valid_stream(u)}{X}  ({mask(u)})")
 
     print(f"\n{C}Checking the stream(s)...{X}")
-    existing = {c["id"] for c in (api.call("GET", "/cameras", params={"limit": 1000}).json() or {}).get("items", [])}
+    existing = {c["id"] for c in (api.call("GET", "/streams", params={"limit": 1000}).json() or {}).get("items", [])}
     urls: dict[int, str] = {}
     cid_of: dict[int, str] = {}
     for url in wanted:
@@ -489,11 +489,11 @@ def main() -> int:
     for ch in picked:
         cid = cid_of[ch]
         _, _, items, cascade = MODELS[plan[ch]]
-        body = {"id": cid, "name": mask(urls[ch])[:120], "stream_mode": "annotated", "rtsp_url": urls[ch]}
-        r = api.call("POST", "/cameras", json=body)
+        body = {"id": cid, "name": mask(urls[ch])[:120], "stream_mode": "annotated", "stream_url": urls[ch]}
+        r = api.call("POST", "/streams", json=body)
         if r.status_code == 409:
             print(f"  {Y}{cid} already exists - its address and models are being updated{X}")
-            api.call("PATCH", f"/cameras/{cid}", json={"rtsp_url": urls[ch]})
+            api.call("PUT", f"/streams/{cid}", json={"stream_url": urls[ch]})
         elif r.status_code >= 300:
             print(f"  {R}{cid}: could not add ({r.status_code}) {r.text[:150]}{X}")
             continue
@@ -505,11 +505,11 @@ def main() -> int:
                           "detection_interval": skip[ch]}
         if cascade:
             req.update({"execution_strategy": "cascade"})
-        r = api.call("POST", f"/cameras/{cid}/models", json=req)
+        r = api.call("POST", f"/streams/{cid}/models", json=req)
         if r.status_code >= 300:
             print(f"  {R}{cid}: models not set ({r.status_code}) {r.text[:150]}{X}")
             continue
-        r = api.call("POST", f"/cameras/{cid}/start")
+        r = api.call("POST", f"/streams/{cid}/start")
         print(f"  {G}{cid}: added, model = {MODELS[plan[ch]][0]}, starting{X}" if r.status_code < 300
               else f"  {R}{cid}: start failed ({r.status_code}){X}")
 

@@ -1,5 +1,5 @@
 @echo off
-title DeepStream VMS - all cameras live
+title DeepStream VMS - all streams live
 cd /d "%~dp0"
 where python >nul 2>&1
 if errorlevel 1 (
@@ -12,9 +12,9 @@ if not exist ".env" (
   pause
   exit /b 1
 )
-echo Starting DeepStream VMS: services, models, all cameras, live viewer...
+echo Starting DeepStream VMS: services, models, all streams, live viewer...
 echo.
 python scripts\run_all.py --watch %*
 echo.
-echo Stopped watching. The cameras keep running in the background.
+echo Stopped watching. The streams keep running in the background.
 pause

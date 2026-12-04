@@ -381,574 +381,6 @@
         }
       }
     },
-    "/api/v1/cameras": {
-      "post": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "Create Camera",
-        "operationId": "create_camera_api_v1_cameras_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CameraCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CameraOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "List Cameras",
-        "operationId": "list_cameras_api_v1_cameras_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/CameraStatus"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          },
-          {
-            "name": "desired_state",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/DesiredState"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Desired State"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 1000,
-              "minimum": 1,
-              "default": 100,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Page"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/cameras/bulk": {
-      "post": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "Bulk Create",
-        "operationId": "bulk_create_api_v1_cameras_bulk_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CameraBulkCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/cameras/{camera_id}": {
-      "get": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "Get Camera",
-        "operationId": "get_camera_api_v1_cameras__camera_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "camera_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Camera Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CameraOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "Update Camera",
-        "operationId": "update_camera_api_v1_cameras__camera_id__put",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "camera_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Camera Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CameraUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CameraOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "Delete Camera",
-        "operationId": "delete_camera_api_v1_cameras__camera_id__delete",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "camera_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Camera Id"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/cameras/{camera_id}/start": {
-      "post": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "Start Camera",
-        "operationId": "start_camera_api_v1_cameras__camera_id__start_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "camera_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Camera Id"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CameraOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/cameras/{camera_id}/stop": {
-      "post": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "Stop Camera",
-        "operationId": "stop_camera_api_v1_cameras__camera_id__stop_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "camera_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Camera Id"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CameraOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/cameras/{camera_id}/models": {
-      "post": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "Assign Models",
-        "description": "Replace the camera's model assignments. Only this camera's pipeline is rebuilt;\nother cameras (including the one sharing its worker) keep running.",
-        "operationId": "assign_models_api_v1_cameras__camera_id__models_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "camera_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Camera Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CameraModelsRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CameraOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/cameras/{camera_id}/stream": {
-      "get": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "Camera Stream",
-        "operationId": "camera_stream_api_v1_cameras__camera_id__stream_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "camera_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Camera Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/cameras/{camera_id}/stream/status": {
-      "get": {
-        "tags": [
-          "cameras"
-        ],
-        "summary": "Camera Stream Status",
-        "operationId": "camera_stream_status_api_v1_cameras__camera_id__stream_status_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "camera_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Camera Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/models": {
       "get": {
         "tags": [
@@ -1126,13 +558,58 @@
         }
       }
     },
-    "/api/v1/workers": {
+    "/api/v1/streams": {
+      "post": {
+        "tags": [
+          "streams"
+        ],
+        "summary": "Add a stream",
+        "description": "Register a stream by its address. The type is detected from `stream_url`:\n\n* RTSP: `rtsp://user:password@192.168.1.100:554/stream1`\n* RTMP: `rtmp://192.168.1.50/live/camera1`\n* HLS: `http://192.168.1.50:8888/camera1/index.m3u8`\n* HTTP / MJPEG: `http://192.168.1.100/video`\n\nThen choose the detection models (`POST /streams/{stream_id}/models`) and start it (`POST /streams/{stream_id}/start`).",
+        "operationId": "create_stream_api_v1_streams_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "tags": [
-          "workers"
+          "streams"
         ],
-        "summary": "List Workers",
-        "operationId": "list_workers_api_v1_workers_get",
+        "summary": "List streams",
+        "operationId": "list_streams_api_v1_streams_get",
         "security": [
           {
             "HTTPBearer": []
@@ -1140,29 +617,35 @@
         ],
         "parameters": [
           {
-            "name": "state",
+            "name": "status",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "$ref": "#/components/schemas/WorkerState"
+                  "$ref": "#/components/schemas/CameraStatus"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "State"
+              "title": "Status"
             }
           },
           {
-            "name": "include_stopped",
+            "name": "desired_state",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Include Stopped"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DesiredState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desired State"
             }
           },
           {
@@ -1171,270 +654,21 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 2000,
+              "maximum": 1000,
               "minimum": 1,
-              "default": 500,
+              "default": 100,
               "title": "Limit"
             }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/WorkerOut"
-                  },
-                  "title": "Response List Workers Api V1 Workers Get"
-                }
-              }
-            }
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/workers/{worker_id}": {
-      "get": {
-        "tags": [
-          "workers"
-        ],
-        "summary": "Get Worker",
-        "operationId": "get_worker_api_v1_workers__worker_id__get",
-        "security": [
           {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "worker_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Worker Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WorkerOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/workers/{worker_id}/metrics": {
-      "get": {
-        "tags": [
-          "workers"
-        ],
-        "summary": "Worker Metrics",
-        "operationId": "worker_metrics_api_v1_workers__worker_id__metrics_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "worker_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Worker Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/workers/{worker_id}/restart": {
-      "post": {
-        "tags": [
-          "workers"
-        ],
-        "summary": "Restart Worker",
-        "operationId": "restart_worker_api_v1_workers__worker_id__restart_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "worker_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Worker Id"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/workers/{worker_id}/stop": {
-      "post": {
-        "tags": [
-          "workers"
-        ],
-        "summary": "Stop Worker",
-        "operationId": "stop_worker_api_v1_workers__worker_id__stop_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "worker_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Worker Id"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/gpu/status": {
-      "get": {
-        "tags": [
-          "gpu"
-        ],
-        "summary": "Gpu Status",
-        "operationId": "gpu_status_api_v1_gpu_status_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/gpu/metrics": {
-      "get": {
-        "tags": [
-          "gpu"
-        ],
-        "summary": "Gpu Metrics",
-        "operationId": "gpu_metrics_api_v1_gpu_metrics_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "minutes",
+            "name": "offset",
             "in": "query",
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 1440,
-              "minimum": 1,
-              "default": 15,
-              "title": "Minutes"
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
             }
           }
         ],
@@ -1443,7 +677,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
               }
             }
           },
@@ -1460,44 +696,18 @@
         }
       }
     },
-    "/api/v1/gpu/resources": {
-      "get": {
-        "tags": [
-          "gpu"
-        ],
-        "summary": "Gpu Resources",
-        "description": "Capacity view: streams per GPU, pending cameras, and the live admission decision.",
-        "operationId": "gpu_resources_api_v1_gpu_resources_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/gpu/capacity-profiles": {
+    "/api/v1/streams/bulk": {
       "post": {
         "tags": [
-          "gpu"
+          "streams"
         ],
-        "summary": "Add Capacity Profile",
-        "description": "Record benchmark-measured capacity (scripts/benchmark.py posts here).",
-        "operationId": "add_capacity_profile_api_v1_gpu_capacity_profiles_post",
+        "summary": "Add many streams at once",
+        "operationId": "bulk_create_api_v1_streams_bulk_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CapacityProfileIn"
+                "$ref": "#/components/schemas/StreamBulkCreate"
               }
             }
           },
@@ -1530,13 +740,13 @@
         ]
       }
     },
-    "/api/v1/events": {
+    "/api/v1/streams/{stream_id}": {
       "get": {
         "tags": [
-          "analytics"
+          "streams"
         ],
-        "summary": "List Events",
-        "operationId": "list_events_api_v1_events_get",
+        "summary": "Get one stream",
+        "operationId": "get_stream_api_v1_streams__stream_id__get",
         "security": [
           {
             "HTTPBearer": []
@@ -1544,213 +754,356 @@
         ],
         "parameters": [
           {
-            "name": "camera_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Camera Id"
-            }
-          },
-          {
-            "name": "class_name",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Class Name"
-            }
-          },
-          {
-            "name": "model_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Model Id"
-            }
-          },
-          {
-            "name": "since",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Since"
-            }
-          },
-          {
-            "name": "until",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Until"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 1000,
-              "minimum": 1,
-              "default": 100,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/analytics/summary": {
-      "get": {
-        "tags": [
-          "analytics"
-        ],
-        "summary": "Summary",
-        "operationId": "summary_api_v1_analytics_summary_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "hours",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 720,
-              "minimum": 1,
-              "default": 24,
-              "title": "Hours"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/analytics/cameras/{camera_id}": {
-      "get": {
-        "tags": [
-          "analytics"
-        ],
-        "summary": "Camera Analytics",
-        "operationId": "camera_analytics_api_v1_analytics_cameras__camera_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "camera_id",
+            "name": "stream_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Camera Id"
+              "title": "Stream Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamOut"
+                }
+              }
             }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "streams"
+        ],
+        "summary": "Change a stream (address, tracker, ...)",
+        "description": "Only the fields you send are changed. Changing the address, tracker or detection interval rebuilds just this\nstream; other streams keep running.",
+        "operationId": "update_stream_api_v1_streams__stream_id__put",
+        "security": [
           {
-            "name": "hours",
-            "in": "query",
-            "required": false,
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "required": true,
             "schema": {
-              "type": "integer",
-              "maximum": 720,
-              "minimum": 1,
-              "default": 24,
-              "title": "Hours"
+              "type": "string",
+              "title": "Stream Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "streams"
+        ],
+        "summary": "Delete a stream",
+        "operationId": "delete_stream_api_v1_streams__stream_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Stream Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/streams/{stream_id}/start": {
+      "post": {
+        "tags": [
+          "streams"
+        ],
+        "summary": "Start processing a stream",
+        "operationId": "start_stream_api_v1_streams__stream_id__start_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Stream Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/streams/{stream_id}/stop": {
+      "post": {
+        "tags": [
+          "streams"
+        ],
+        "summary": "Stop processing a stream",
+        "operationId": "stop_stream_api_v1_streams__stream_id__stop_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Stream Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/streams/{stream_id}/models": {
+      "post": {
+        "tags": [
+          "streams"
+        ],
+        "summary": "Choose the detection models for a stream",
+        "description": "Replace the stream's model assignments (person, vehicle, fall/posture ...). Models you list run in parallel\non the stream (`independent`), or as parent -> child (`cascade`, e.g. posture on persons).\nOnly this stream's pipeline is rebuilt; other streams (including the one sharing its worker) keep running.",
+        "operationId": "assign_models_api_v1_streams__stream_id__models_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Stream Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamModelsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/streams/{stream_id}/video": {
+      "get": {
+        "tags": [
+          "streams"
+        ],
+        "summary": "Live video links and a video token",
+        "description": "HLS / WebRTC / RTSP links of the annotated video, and a `video_token` that is valid for this stream only.",
+        "operationId": "stream_video_api_v1_streams__stream_id__video_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Stream Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/streams/{stream_id}/video/status": {
+      "get": {
+        "tags": [
+          "streams"
+        ],
+        "summary": "Live video status",
+        "operationId": "stream_video_status_api_v1_streams__stream_id__video_status_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Stream Id"
             }
           }
         ],
@@ -1836,532 +1189,6 @@
   },
   "components": {
     "schemas": {
-      "CameraBulkCreate": {
-        "properties": {
-          "cameras": {
-            "items": {
-              "$ref": "#/components/schemas/CameraCreate"
-            },
-            "type": "array",
-            "maxItems": 1000,
-            "minItems": 1,
-            "title": "Cameras"
-          }
-        },
-        "type": "object",
-        "required": [
-          "cameras"
-        ],
-        "title": "CameraBulkCreate"
-      },
-      "CameraCreate": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "location": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Location"
-          },
-          "site": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
-            "title": "Site",
-            "default": "default"
-          },
-          "tags": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Tags"
-          },
-          "width": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 8192.0,
-                "minimum": 16.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Width"
-          },
-          "height": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 8192.0,
-                "minimum": 16.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Height"
-          },
-          "fps": {
-            "type": "integer",
-            "maximum": 120.0,
-            "minimum": 1.0,
-            "title": "Fps",
-            "default": 30
-          },
-          "codec_hint": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "h264",
-                  "h265",
-                  "mjpeg"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Codec Hint"
-          },
-          "tracking_enabled": {
-            "type": "boolean",
-            "title": "Tracking Enabled",
-            "default": true
-          },
-          "tracker_type": {
-            "type": "string",
-            "enum": [
-              "NvDCF",
-              "NvSORT",
-              "IOU",
-              "NvDeepSORT",
-              "ByteTrack",
-              "OCSORT",
-              "BoTSORT",
-              "StrongSORT"
-            ],
-            "title": "Tracker Type",
-            "default": "NvDCF"
-          },
-          "detection_interval": {
-            "type": "integer",
-            "maximum": 4.0,
-            "minimum": 0.0,
-            "title": "Detection Interval",
-            "default": 0
-          },
-          "execution_strategy": {
-            "$ref": "#/components/schemas/ExecutionStrategy",
-            "default": "independent"
-          },
-          "stream_mode": {
-            "$ref": "#/components/schemas/StreamMode",
-            "default": "none"
-          },
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "rtsp_url": {
-            "type": "string",
-            "title": "Rtsp Url"
-          },
-          "username": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Username"
-          },
-          "password": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Password"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "id",
-          "rtsp_url"
-        ],
-        "title": "CameraCreate"
-      },
-      "CameraModelItem": {
-        "properties": {
-          "model_id": {
-            "type": "string",
-            "title": "Model Id"
-          },
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled",
-            "default": true
-          },
-          "parent_model_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Parent Model Id"
-          },
-          "operate_on_class_ids": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "integer"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Operate On Class Ids"
-          },
-          "detect_class_ids": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "integer"
-                },
-                "type": "array",
-                "maxItems": 256,
-                "minItems": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Detect Class Ids"
-          },
-          "conf_threshold": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 0.99,
-                "minimum": 0.01
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Conf Threshold"
-          },
-          "iou_threshold": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 0.95,
-                "minimum": 0.05
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Iou Threshold"
-          }
-        },
-        "type": "object",
-        "required": [
-          "model_id"
-        ],
-        "title": "CameraModelItem"
-      },
-      "CameraModelsRequest": {
-        "properties": {
-          "models": {
-            "items": {
-              "$ref": "#/components/schemas/CameraModelItem"
-            },
-            "type": "array",
-            "maxItems": 16,
-            "minItems": 1,
-            "title": "Models"
-          },
-          "tracking_enabled": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tracking Enabled"
-          },
-          "tracker_type": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "NvDCF",
-                  "NvSORT",
-                  "IOU",
-                  "NvDeepSORT",
-                  "ByteTrack",
-                  "OCSORT",
-                  "BoTSORT",
-                  "StrongSORT"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tracker Type"
-          },
-          "detection_interval": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 4.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Detection Interval"
-          },
-          "execution_strategy": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ExecutionStrategy"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "models"
-        ],
-        "title": "CameraModelsRequest"
-      },
-      "CameraOut": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "location": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Location"
-          },
-          "site": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
-            "title": "Site",
-            "default": "default"
-          },
-          "tags": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Tags"
-          },
-          "width": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 8192.0,
-                "minimum": 16.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Width"
-          },
-          "height": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 8192.0,
-                "minimum": 16.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Height"
-          },
-          "fps": {
-            "type": "integer",
-            "maximum": 120.0,
-            "minimum": 1.0,
-            "title": "Fps",
-            "default": 30
-          },
-          "codec_hint": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "h264",
-                  "h265",
-                  "mjpeg"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Codec Hint"
-          },
-          "tracking_enabled": {
-            "type": "boolean",
-            "title": "Tracking Enabled",
-            "default": true
-          },
-          "tracker_type": {
-            "type": "string",
-            "enum": [
-              "NvDCF",
-              "NvSORT",
-              "IOU",
-              "NvDeepSORT",
-              "ByteTrack",
-              "OCSORT",
-              "BoTSORT",
-              "StrongSORT"
-            ],
-            "title": "Tracker Type",
-            "default": "NvDCF"
-          },
-          "detection_interval": {
-            "type": "integer",
-            "maximum": 4.0,
-            "minimum": 0.0,
-            "title": "Detection Interval",
-            "default": 0
-          },
-          "execution_strategy": {
-            "$ref": "#/components/schemas/ExecutionStrategy",
-            "default": "independent"
-          },
-          "stream_mode": {
-            "$ref": "#/components/schemas/StreamMode",
-            "default": "none"
-          },
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "rtsp_url": {
-            "type": "string",
-            "title": "Rtsp Url"
-          },
-          "has_credentials": {
-            "type": "boolean",
-            "title": "Has Credentials"
-          },
-          "desired_state": {
-            "$ref": "#/components/schemas/DesiredState"
-          },
-          "status": {
-            "$ref": "#/components/schemas/CameraStatus"
-          },
-          "status_reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status Reason"
-          },
-          "config_generation": {
-            "type": "integer",
-            "title": "Config Generation"
-          },
-          "worker_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Worker Id"
-          },
-          "models": {
-            "items": {
-              "$ref": "#/components/schemas/ModelAssignmentOut"
-            },
-            "type": "array",
-            "title": "Models"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "id",
-          "rtsp_url",
-          "has_credentials",
-          "desired_state",
-          "status",
-          "status_reason",
-          "config_generation",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "CameraOut"
-      },
       "CameraStatus": {
         "type": "string",
         "enum": [
@@ -2376,302 +1203,6 @@
           "FAILED"
         ],
         "title": "CameraStatus"
-      },
-      "CameraUpdate": {
-        "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "site": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 64,
-                "minLength": 1,
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Site"
-          },
-          "location": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Location"
-          },
-          "tags": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tags"
-          },
-          "rtsp_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rtsp Url"
-          },
-          "username": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Username"
-          },
-          "password": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Password"
-          },
-          "width": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 8192.0,
-                "minimum": 16.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Width"
-          },
-          "height": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 8192.0,
-                "minimum": 16.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Height"
-          },
-          "fps": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 120.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fps"
-          },
-          "codec_hint": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "h264",
-                  "h265",
-                  "mjpeg"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Codec Hint"
-          },
-          "tracking_enabled": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tracking Enabled"
-          },
-          "tracker_type": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "NvDCF",
-                  "NvSORT",
-                  "IOU",
-                  "NvDeepSORT",
-                  "ByteTrack",
-                  "OCSORT",
-                  "BoTSORT",
-                  "StrongSORT"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tracker Type"
-          },
-          "detection_interval": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 4.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Detection Interval"
-          },
-          "execution_strategy": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ExecutionStrategy"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "stream_mode": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/StreamMode"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "CameraUpdate"
-      },
-      "CapacityProfileIn": {
-        "properties": {
-          "gpu_name": {
-            "type": "string",
-            "title": "Gpu Name"
-          },
-          "pipeline_signature": {
-            "type": "string",
-            "title": "Pipeline Signature"
-          },
-          "model_set": {
-            "items": {},
-            "type": "array",
-            "title": "Model Set"
-          },
-          "input_resolution": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Input Resolution"
-          },
-          "input_fps": {
-            "type": "integer",
-            "title": "Input Fps",
-            "default": 30
-          },
-          "max_streams": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Max Streams"
-          },
-          "memory_mb_per_stream": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Memory Mb Per Stream"
-          },
-          "avg_fps_per_stream": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Avg Fps Per Stream"
-          },
-          "p95_latency_ms": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "P95 Latency Ms"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "gpu_name",
-          "pipeline_signature",
-          "max_streams"
-        ],
-        "title": "CapacityProfileIn"
       },
       "DesiredState": {
         "type": "string",
@@ -3320,6 +1851,186 @@
         ],
         "title": "PasswordChange"
       },
+      "StreamBulkCreate": {
+        "properties": {
+          "streams": {
+            "items": {
+              "$ref": "#/components/schemas/StreamCreate"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Streams"
+          }
+        },
+        "type": "object",
+        "required": [
+          "streams"
+        ],
+        "title": "StreamBulkCreate"
+      },
+      "StreamCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "site": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+            "title": "Site",
+            "default": "default"
+          },
+          "tags": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Tags"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8192.0,
+                "minimum": 16.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8192.0,
+                "minimum": 16.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "fps": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Fps",
+            "default": 30
+          },
+          "codec_hint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "h264",
+                  "h265",
+                  "mjpeg"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codec Hint"
+          },
+          "tracking_enabled": {
+            "type": "boolean",
+            "title": "Tracking Enabled",
+            "default": true
+          },
+          "tracker_type": {
+            "type": "string",
+            "enum": [
+              "NvDCF",
+              "NvSORT",
+              "IOU",
+              "NvDeepSORT",
+              "ByteTrack",
+              "OCSORT",
+              "BoTSORT",
+              "StrongSORT"
+            ],
+            "title": "Tracker Type",
+            "default": "NvDCF"
+          },
+          "detection_interval": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Detection Interval",
+            "default": 0
+          },
+          "execution_strategy": {
+            "$ref": "#/components/schemas/ExecutionStrategy",
+            "default": "independent"
+          },
+          "stream_mode": {
+            "$ref": "#/components/schemas/StreamMode",
+            "default": "none"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Your name for the stream: letters, numbers, _ . - (max 64), e.g. CAM_101"
+          },
+          "stream_url": {
+            "type": "string",
+            "title": "Stream Url",
+            "description": "Address of the live stream. Accepted: RTSP (rtsp://user:password@192.168.1.100:554/stream1), RTMP (rtmp://192.168.1.50/live/camera1), HLS (http://192.168.1.50:8888/camera1/index.m3u8) and plain HTTP/MJPEG (http://192.168.1.100/video). The type is detected from the address. A user:password inside the address is stored encrypted and never returned.",
+            "examples": [
+              "rtsp://admin:password@192.168.1.100:554/stream1"
+            ]
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "stream_url"
+        ],
+        "title": "StreamCreate"
+      },
       "StreamMode": {
         "type": "string",
         "enum": [
@@ -3329,6 +2040,565 @@
           "both"
         ],
         "title": "StreamMode"
+      },
+      "StreamModelItem": {
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "title": "Model Id"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "parent_model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Model Id"
+          },
+          "operate_on_class_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operate On Class Ids"
+          },
+          "detect_class_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "maxItems": 256,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detect Class Ids"
+          },
+          "conf_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.99,
+                "minimum": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conf Threshold"
+          },
+          "iou_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.95,
+                "minimum": 0.05
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iou Threshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_id"
+        ],
+        "title": "StreamModelItem"
+      },
+      "StreamModelsRequest": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/StreamModelItem"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Models"
+          },
+          "tracking_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Enabled"
+          },
+          "tracker_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NvDCF",
+                  "NvSORT",
+                  "IOU",
+                  "NvDeepSORT",
+                  "ByteTrack",
+                  "OCSORT",
+                  "BoTSORT",
+                  "StrongSORT"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracker Type"
+          },
+          "detection_interval": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detection Interval"
+          },
+          "execution_strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExecutionStrategy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "models"
+        ],
+        "title": "StreamModelsRequest"
+      },
+      "StreamOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "site": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+            "title": "Site",
+            "default": "default"
+          },
+          "tags": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Tags"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8192.0,
+                "minimum": 16.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8192.0,
+                "minimum": 16.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "fps": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Fps",
+            "default": 30
+          },
+          "codec_hint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "h264",
+                  "h265",
+                  "mjpeg"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codec Hint"
+          },
+          "tracking_enabled": {
+            "type": "boolean",
+            "title": "Tracking Enabled",
+            "default": true
+          },
+          "tracker_type": {
+            "type": "string",
+            "enum": [
+              "NvDCF",
+              "NvSORT",
+              "IOU",
+              "NvDeepSORT",
+              "ByteTrack",
+              "OCSORT",
+              "BoTSORT",
+              "StrongSORT"
+            ],
+            "title": "Tracker Type",
+            "default": "NvDCF"
+          },
+          "detection_interval": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Detection Interval",
+            "default": 0
+          },
+          "execution_strategy": {
+            "$ref": "#/components/schemas/ExecutionStrategy",
+            "default": "independent"
+          },
+          "stream_mode": {
+            "$ref": "#/components/schemas/StreamMode",
+            "default": "none"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "stream_url": {
+            "type": "string",
+            "title": "Stream Url"
+          },
+          "has_credentials": {
+            "type": "boolean",
+            "title": "Has Credentials"
+          },
+          "desired_state": {
+            "$ref": "#/components/schemas/DesiredState"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CameraStatus"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "config_generation": {
+            "type": "integer",
+            "title": "Config Generation"
+          },
+          "worker_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worker Id"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelAssignmentOut"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "stream_url",
+          "has_credentials",
+          "desired_state",
+          "status",
+          "status_reason",
+          "config_generation",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "StreamOut"
+      },
+      "StreamUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "site": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          },
+          "stream_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream Url",
+            "description": "Address of the live stream. Accepted: RTSP (rtsp://user:password@192.168.1.100:554/stream1), RTMP (rtmp://192.168.1.50/live/camera1), HLS (http://192.168.1.50:8888/camera1/index.m3u8) and plain HTTP/MJPEG (http://192.168.1.100/video). The type is detected from the address. A user:password inside the address is stored encrypted and never returned."
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8192.0,
+                "minimum": 16.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8192.0,
+                "minimum": 16.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fps"
+          },
+          "codec_hint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "h264",
+                  "h265",
+                  "mjpeg"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codec Hint"
+          },
+          "tracking_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Enabled"
+          },
+          "tracker_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NvDCF",
+                  "NvSORT",
+                  "IOU",
+                  "NvDeepSORT",
+                  "ByteTrack",
+                  "OCSORT",
+                  "BoTSORT",
+                  "StrongSORT"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracker Type"
+          },
+          "detection_interval": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detection Interval"
+          },
+          "execution_strategy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExecutionStrategy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stream_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StreamMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "StreamUpdate"
       },
       "TokenRequest": {
         "properties": {
@@ -3555,146 +2825,6 @@
           "type"
         ],
         "title": "ValidationError"
-      },
-      "WorkerOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "node_id": {
-            "type": "string",
-            "title": "Node Id"
-          },
-          "gpu_device_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Gpu Device Id"
-          },
-          "pipeline_signature": {
-            "type": "string",
-            "title": "Pipeline Signature"
-          },
-          "model_set": {
-            "items": {},
-            "type": "array",
-            "title": "Model Set"
-          },
-          "capacity": {
-            "type": "integer",
-            "title": "Capacity"
-          },
-          "state": {
-            "$ref": "#/components/schemas/WorkerState"
-          },
-          "desired_state": {
-            "$ref": "#/components/schemas/DesiredState"
-          },
-          "health": {
-            "type": "string",
-            "title": "Health"
-          },
-          "pid": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pid"
-          },
-          "restart_count": {
-            "type": "integer",
-            "title": "Restart Count"
-          },
-          "last_heartbeat_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Heartbeat At"
-          },
-          "started_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Started At"
-          },
-          "last_error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Error"
-          },
-          "camera_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Camera Ids"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "node_id",
-          "gpu_device_id",
-          "pipeline_signature",
-          "model_set",
-          "capacity",
-          "state",
-          "desired_state",
-          "health",
-          "pid",
-          "restart_count",
-          "last_heartbeat_at",
-          "started_at",
-          "last_error",
-          "created_at"
-        ],
-        "title": "WorkerOut"
-      },
-      "WorkerState": {
-        "type": "string",
-        "enum": [
-          "CREATED",
-          "STARTING",
-          "RUNNING",
-          "DEGRADED",
-          "STOPPING",
-          "STOPPED",
-          "FAILED"
-        ],
-        "title": "WorkerState"
       }
     },
     "securitySchemes": {

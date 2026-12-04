@@ -24,7 +24,6 @@ x-app-env: &app-env
   MEDIAMTX_PUBLIC_HLS_URL: ${PUBLIC_BASE_URL:-https://localhost:8443}/hls
   MEDIAMTX_PUBLIC_WEBRTC_URL: ${PUBLIC_BASE_URL:-https://localhost:8443}/webrtc
   MEDIAMTX_PUBLIC_RTSP_URL: ${PUBLIC_RTSP_URL:-rtsp://localhost:8554}
-  MILVUS_URI: http://milvus:19530
   EMBEDDING_DIM: ${EMBEDDING_DIM:-256}
 
 services:
@@ -150,6 +149,7 @@ services:
     environment:
       <<: *app-env
       MODEL_REPOSITORY_DIR: /models
+      SOURCE_STALL_TIMEOUT_S: ${SOURCE_STALL_TIMEOUT_S:-20}   # HLS/MJPEG cameras deliver in bursts; 5 s marked them as stalled
       NVIDIA_DRIVER_CAPABILITIES: compute,utility,video
       MEDIAMTX_PUBLISH_TOKEN: ${MEDIAMTX_PUBLISH_TOKEN:?set MEDIAMTX_PUBLISH_TOKEN}   # used to publish annotated video
       COMMAND_SIGNING_KEY: ${COMMAND_SIGNING_KEY:?set COMMAND_SIGNING_KEY}   # checks the commands from the scheduler
@@ -168,25 +168,6 @@ services:
       scheduler: {condition: service_started}
     stop_grace_period: 30s
     expose: ["9102"]
-
-  analytics-stream:
-    image: vms-api:latest
-    restart: unless-stopped
-    command: ["python", "-m", "analytics.stream"]
-    environment:
-      <<: *app-env
-      KAFKA_SASL_USERNAME: vms-analytics
-      KAFKA_SASL_PASSWORD: ${KAFKA_PASS_ANALYTICS:?run python scripts/make_kafka_security.py first}
-    volumes: [./deploy/kafka/certs/ca.pem:/etc/kafka-ca/ca.pem:ro]
-    depends_on:
-      migrate: {condition: service_completed_successfully}
-      kafka: {condition: service_healthy}
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:9103/metrics"]
-      interval: 15s
-      timeout: 3s
-      retries: 5
-    expose: ["9103"]
 
   mediamtx:
     image: bluenviron/mediamtx:1.9.3
@@ -210,159 +191,7 @@ services:
     ports: ["8443:8443"]
     depends_on: [api, mediamtx]
 
-  # ------------------------------------------------------------------ analytics profile
-  mtmc:
-    image: vms-api:latest
-    profiles: [analytics]
-    restart: unless-stopped
-    command: ["python", "-m", "analytics.mtmc"]
-    environment:
-      <<: *app-env
-      KAFKA_SASL_USERNAME: vms-mtmc
-      KAFKA_SASL_PASSWORD: ${KAFKA_PASS_MTMC:?run python scripts/make_kafka_security.py first}
-    volumes: [./deploy/kafka/certs/ca.pem:/etc/kafka-ca/ca.pem:ro]
-    depends_on:
-      migrate: {condition: service_completed_successfully}
-      milvus: {condition: service_healthy}
-    expose: ["9104"]
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:9104/metrics"]
-      interval: 15s
-      timeout: 3s
-      retries: 5
-      start_period: 20s
-
-  etcd:
-    image: quay.io/coreos/etcd:v3.5.16
-    profiles: [analytics]
-    restart: unless-stopped
-    environment:
-      ETCD_AUTO_COMPACTION_MODE: revision
-      ETCD_AUTO_COMPACTION_RETENTION: "1000"
-      ETCD_QUOTA_BACKEND_BYTES: "4294967296"
-    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
-    volumes: [etcddata:/etcd]
-
-  # MinIO was removed: the official minio/minio images are no longer published (Docker Hub and Quay), so Milvus
-  # keeps its data on its own disk volume instead (storage type "local"). Fine for one GPU server.
-  milvus:
-    image: milvusdb/milvus:v2.5.4
-    profiles: [analytics]
-    restart: unless-stopped
-    command: ["milvus", "run", "standalone"]
-    environment:
-      ETCD_ENDPOINTS: etcd:2379
-      COMMON_STORAGETYPE: local
-    volumes: [milvusdata:/var/lib/milvus]
-    depends_on: [etcd]
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
-      interval: 15s
-      start_period: 60s
-      retries: 10
-
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
-    profiles: [analytics]
-    restart: unless-stopped
-    environment:
-      discovery.type: single-node
-      xpack.security.enabled: "true"    # users + passwords required (the port is also not published to the host)
-      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?run python scripts/vms.py init}
-      ES_JAVA_OPTS: -Xms2g -Xmx2g
-    volumes: [esdata:/usr/share/elasticsearch/data]
-    expose: ["9200"]
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS -u elastic:$$ELASTIC_PASSWORD http://localhost:9200/_cluster/health >/dev/null"]
-      interval: 15s
-      timeout: 5s
-      retries: 20
-      start_period: 40s
-
-  # One-shot: sets the Kibana password and creates a write-only login for Logstash (least privilege), then exits.
-  es-setup:
-    image: curlimages/curl:8.10.1
-    profiles: [analytics]
-    restart: "no"
-    environment:
-      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?run python scripts/vms.py init}
-      KIBANA_SYSTEM_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:?run python scripts/vms.py init}
-      LOGSTASH_ES_PASSWORD: ${LOGSTASH_ES_PASSWORD:?run python scripts/vms.py init}
-    volumes: [./deploy/elasticsearch/setup.sh:/setup.sh:ro]
-    entrypoint: ["sh", "/setup.sh"]
-    depends_on:
-      elasticsearch: {condition: service_healthy}
-
-  logstash:
-    image: docker.elastic.co/logstash/logstash:8.15.3
-    profiles: [analytics]
-    restart: unless-stopped
-    environment:
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      ELASTICSEARCH_URL: http://elasticsearch:9200
-      ELASTICSEARCH_USER: logstash_writer
-      ELASTICSEARCH_PASSWORD: ${LOGSTASH_ES_PASSWORD:?run python scripts/vms.py init}
-      KAFKA_PASS_LOGSTASH: ${KAFKA_PASS_LOGSTASH:?run python scripts/make_kafka_security.py first}
-      KAFKA_TRUSTSTORE_PASSWORD: ${KAFKA_KEYSTORE_PASSWORD:?run python scripts/make_kafka_security.py first}
-      LS_JAVA_OPTS: -Xms1g -Xmx1g
-    volumes:
-      - ./deploy/logstash/pipeline:/usr/share/logstash/pipeline:ro
-      - ./deploy/logstash/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
-      - ./deploy/kafka/certs/ca.p12:/etc/kafka-ca/ca.p12:ro
-    depends_on:
-      kafka: {condition: service_started}
-      es-setup: {condition: service_completed_successfully}
-
-  kibana:
-    image: docker.elastic.co/kibana/kibana:8.15.3
-    profiles: [analytics]
-    restart: unless-stopped
-    environment:
-      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
-      ELASTICSEARCH_USERNAME: kibana_system
-      ELASTICSEARCH_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:?run python scripts/vms.py init}
-    ports: ["127.0.0.1:5601:5601"]
-    depends_on:
-      es-setup: {condition: service_completed_successfully}
-
-  # ------------------------------------------------------------------ monitoring profile
-  prometheus:
-    image: prom/prometheus:v2.54.1
-    profiles: [monitoring]
-    restart: unless-stopped
-    volumes:
-      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./deploy/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
-      - ./deploy/prometheus/secrets:/etc/prometheus/secrets:ro
-      - promdata:/prometheus
-    ports: ["127.0.0.1:9090:9090"]
-
-  grafana:
-    image: grafana/grafana:11.2.2
-    profiles: [monitoring]
-    restart: unless-stopped
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
-    volumes:
-      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
-    ports: ["127.0.0.1:3000:3000"]
-
-  kafka-exporter:
-    image: danielqsj/kafka-exporter:v1.8.0
-    profiles: [monitoring]
-    restart: unless-stopped
-    command: ["--kafka.server=kafka:9092", "--tls.enabled", "--tls.ca-file=/etc/kafka-ca/ca.pem", "--sasl.enabled",
-              "--sasl.mechanism=scram-sha512", "--sasl.username=vms-exporter",
-              "--sasl.password=${KAFKA_PASS_EXPORTER:?run python scripts/make_kafka_security.py first}"]
-    volumes: [./deploy/kafka/certs/ca.pem:/etc/kafka-ca/ca.pem:ro]
-    depends_on: [kafka]
-
 volumes:
   pgdata: {}
   kafkadata: {}
   generated: {}
-  etcddata: {}
-  milvusdata: {}
-  esdata: {}
-  promdata: {}

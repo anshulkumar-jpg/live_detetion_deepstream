@@ -23,7 +23,7 @@ ap.add_argument("--segments", type=int, default=4)
 a = ap.parse_args()
 c = httpx.Client(verify=tls_verify(), timeout=120)
 tok = c.post(f"{a.api}/api/v1/auth/token", json={"username": a.user, "password": os.environ["VMS_PASSWORD"]}).json()["access_token"]
-tok = c.get(f"{a.api}/api/v1/cameras/{a.camera}/stream", headers={"Authorization": f"Bearer {tok}"}).json()["video_token"]
+tok = c.get(f"{a.api}/api/v1/streams/{a.camera}/video", headers={"Authorization": f"Bearer {tok}"}).json()["video_token"]
 base = f"{a.api}/hls/cam/{a.camera}/processed/"
 def get(u): return c.get(u, params={"jwt": tok} if "jwt=" not in u else None)
 master = get(base + "index.m3u8").text
