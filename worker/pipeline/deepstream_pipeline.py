@@ -109,7 +109,7 @@ class PipelineGroup:
 
     def _build_core(self) -> None:
         self.mux = self._make("nvstreammux", "mux", batch_size=self.capacity, width=self.mux_w, height=self.mux_h,
-                              batched_push_timeout=self.s.streammux_batched_push_timeout_us, live_source=True,
+                              batched_push_timeout=self.s.streammux_batched_push_timeout_us, live_source=self.s.streammux_live_source,
                               gpu_id=self.gpu, attach_sys_ts=True)
         chain = [self.mux]
         cfgs = write_stage_configs(self.plan, self.gpu, self.s.model_repository_dir, self.config_dir)

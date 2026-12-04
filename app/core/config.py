@@ -109,6 +109,9 @@ class Settings(BaseSettings):
     streammux_width: int = 1920
     streammux_height: int = 1080
     streammux_batched_push_timeout_us: int = 40000
+    # True: frames are timed against the wall clock (RTSP cameras). HLS/HTTP streams deliver in bursts (a whole segment at once),
+    # so with True the muxer drops the "late" frames of every burst; set False for HLS/HTTP sources.
+    streammux_live_source: bool = True
     detection_event_interval_frames: int = 15
     embedding_interval_frames: int = 30
     events_max_per_second_per_camera: int = 60
