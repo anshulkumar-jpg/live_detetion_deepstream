@@ -1,7 +1,7 @@
 """DeepStream VMS command line (Windows, Linux and macOS). Replaces the *.bat scripts.
 
     python scripts/vms.py init                    create every secret that is missing in .env, and the Kafka / MediaMTX security files
-    python scripts/vms.py up [--all] [--analytics] [--monitoring]
+    python scripts/vms.py up
     python scripts/vms.py down                    stop (containers kept); add --remove to delete them
     python scripts/vms.py status                  docker compose ps
     python scripts/vms.py logs [service]
@@ -98,21 +98,15 @@ def cmd_init(_a) -> int:
 def cmd_up(a) -> int:
     if cmd_init(a):
         return 1
-    profiles: list[str] = []
-    if a.all or a.analytics:
-        profiles += ["--profile", "analytics"]
-    if a.all or a.monitoring:
-        profiles += ["--profile", "monitoring"]
-    return compose(*profiles, "up", "-d", *(["--build"] if a.build else []))
+    return compose("up", "-d", *(["--build"] if a.build else []))
 
 
 def cmd_down(a) -> int:
-    prof = ["--profile", "analytics", "--profile", "monitoring"]
-    return compose(*prof, "down") if a.remove else compose(*prof, "stop")
+    return compose("down") if a.remove else compose("stop")
 
 
 def cmd_status(_a) -> int:
-    return compose("--profile", "analytics", "--profile", "monitoring", "ps")
+    return compose("ps")
 
 
 def cmd_logs(a) -> int:
@@ -148,9 +142,6 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init").set_defaults(fn=cmd_init)
     up = sub.add_parser("up")
-    up.add_argument("--all", action="store_true")
-    up.add_argument("--analytics", action="store_true")
-    up.add_argument("--monitoring", action="store_true")
     up.add_argument("--build", action="store_true")
     up.set_defaults(fn=cmd_up)
     dn = sub.add_parser("down")

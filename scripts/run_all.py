@@ -26,7 +26,7 @@ except ImportError:  # run as "python scripts/x.py"
     from _tls import tls_verify
 
 ROOT = Path(__file__).resolve().parent.parent
-CORE = ["postgres", "kafka", "migrate", "api", "scheduler", "mediamtx", "envoy", "analytics-stream", "gpu-agent"]
+CORE = ["postgres", "kafka", "migrate", "api", "scheduler", "mediamtx", "envoy", "gpu-agent"]
 G, Y, R, C, D, B, X = "\033[32m", "\033[33m", "\033[31m", "\033[36m", "\033[2m", "\033[1m", "\033[0m"
 
 if os.name == "nt":

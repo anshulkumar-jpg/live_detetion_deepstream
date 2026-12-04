@@ -55,13 +55,14 @@ static_resources:
                           route: {cluster: api}
                         - match: {path: "/ready"}
                           route: {cluster: api}
-                        # API documentation is not served through the public gateway
-                        - match: {prefix: "/docs"}
-                          direct_response: {status: 404}
-                        - match: {prefix: "/redoc"}
-                          direct_response: {status: 404}
-                        - match: {prefix: "/openapi.json"}
-                          direct_response: {status: 404}
+                        # API documentation pages. The API itself answers 404 for these when ENVIRONMENT=production
+                        # (see docs_url / redoc_url / openapi_url in app/main.py), so production stays closed.
+                        - match: {path: "/docs"}
+                          route: {cluster: api}
+                        - match: {path: "/redoc"}
+                          route: {cluster: api}
+                        - match: {path: "/openapi.json"}
+                          route: {cluster: api}
                         - match: {prefix: "/hls/"}
                           route: {cluster: mediamtx_hls, prefix_rewrite: "/", timeout: 0s}
                         - match: {prefix: "/webrtc/"}
