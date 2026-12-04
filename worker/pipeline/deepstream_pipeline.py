@@ -171,25 +171,67 @@ class PipelineGroup:
             self._attach(slot)
             self.on_event("SOURCE_ADDED", {"camera_id": cam, "source_index": idx})
 
+    @staticmethod
+    def _is_mjpeg_uri(uri: str) -> bool:
+        low = uri.lower()
+        return low.startswith(("http://", "https://")) and not any(x in low for x in (".m3u8", ".mp4", ".ts", ".flv", ".mpd"))
+
+    def _make_mjpeg_bin(self, uri: str, idx: int) -> Gst.Bin:
+        """Plain HTTP / MJPEG camera (multipart JPEG). uridecodebin cannot play these: souphttpsrc asks for a Range, the
+        camera refuses ("Server does not accept Range HTTP header") and typefind fails to demultiplex. So the stream is
+        decoded by hand on the GPU: souphttpsrc -> multipartdemux -> jpegparse -> nvjpegdec -> nvvideoconvert (NVMM NV12)."""
+        bin_ = Gst.Bin.new(f"src_{idx}")  # "src_<n>" is how bus errors are traced back to the camera
+
+        def _make(factory: str, name: str, **props) -> Any:  # like self._make, but the element goes into this bin
+            el = Gst.ElementFactory.make(factory, name)
+            if el is None:
+                raise PipelineError(f"GStreamer element '{factory}' is unavailable (is DeepStream installed?)")
+            for k, v in props.items():
+                el.set_property(k.rstrip("_").replace("_", "-"), v)
+            return el
+
+        src = _make("souphttpsrc", f"mj_http_{idx}", location=uri, is_live=True, do_timestamp=True, timeout=15)
+        demux = _make("multipartdemux", f"mj_demux_{idx}")
+        parse = _make("jpegparse", f"mj_parse_{idx}")
+        dec = _make("nvjpegdec", f"mj_dec_{idx}")
+        conv = _make("nvvideoconvert", f"mj_conv_{idx}", gpu_id=self.gpu)
+        caps = _make("capsfilter", f"mj_caps_{idx}",
+                          caps=Gst.Caps.from_string("video/x-raw(memory:NVMM), format=NV12"))
+        for e in (src, demux, parse, dec, conv, caps):
+            bin_.add(e)
+        src.link(demux)
+        demux.connect("pad-added", lambda _d, pad: pad.link(parse.get_static_pad("sink")))
+        parse.link(dec)
+        dec.link(conv)
+        conv.link(caps)
+        bin_.add_pad(Gst.GhostPad.new("src", caps.get_static_pad("src")))
+        return bin_
+
     def _attach(self, slot: SourceSlot) -> None:
         src = slot.spec
         uri = inject_credentials(src["uri"], self.decrypt(src.get("username_enc")), self.decrypt(src.get("password_enc")))
-        b = Gst.ElementFactory.make("nvurisrcbin", f"src_{slot.index}")
-        if b is None:
-            raise PipelineError("nvurisrcbin unavailable")
-        b.set_property("uri", uri)
-        b.set_property("gpu-id", self.gpu)
-        b.set_property("rtsp-reconnect-interval", self.s.rtsp_reconnect_interval_s)
-        b.set_property("rtsp-reconnect-attempts", self.s.rtsp_reconnect_attempts)
-        if uri.startswith("rtsp"):  # latency/TCP only apply to RTSP; RTMP, HLS and HTTP/MJPEG use their own buffering
-            b.set_property("latency", self.s.rtsp_latency_ms)
-        if uri.startswith("rtsp") and self.s.rtsp_tcp:
-            b.set_property("select-rtp-protocol", 4)  # TCP only
-        if uri.startswith("file://"):
-            b.set_property("file-loop", True)  # benchmarks / validation with sample clips
-        b.connect("pad-added", self._on_src_pad, slot)
+        mjpeg = self._is_mjpeg_uri(uri)
+        if mjpeg:
+            b = self._make_mjpeg_bin(uri, slot.index)
+        else:
+            b = Gst.ElementFactory.make("nvurisrcbin", f"src_{slot.index}")
+            if b is None:
+                raise PipelineError("nvurisrcbin unavailable")
+            b.set_property("uri", uri)
+            b.set_property("gpu-id", self.gpu)
+            b.set_property("rtsp-reconnect-interval", self.s.rtsp_reconnect_interval_s)
+            b.set_property("rtsp-reconnect-attempts", self.s.rtsp_reconnect_attempts)
+            if uri.startswith("rtsp"):  # latency/TCP only apply to RTSP; RTMP and HLS use their own buffering
+                b.set_property("latency", self.s.rtsp_latency_ms)
+            if uri.startswith("rtsp") and self.s.rtsp_tcp:
+                b.set_property("select-rtp-protocol", 4)  # TCP only
+            if uri.startswith("file://"):
+                b.set_property("file-loop", True)  # benchmarks / validation with sample clips
+            b.connect("pad-added", self._on_src_pad, slot)
         self.pipeline.add(b)
         slot.bin = b
+        if mjpeg:
+            self._on_src_pad(b, b.get_static_pad("src"), slot)  # static pad: no pad-added signal
         self._attach_output(slot)
         b.sync_state_with_parent()
 

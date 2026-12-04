@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from app.core.pipeline_guard import class_attr_problems, property_problems
 from app.core.trackers import TrackerType
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from app.db.models import (
     CameraStatus,
@@ -23,7 +23,7 @@ from app.db.models import (
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 
 
-# Any live stream address: RTSP, RTMP, HLS (.m3u8) or plain HTTP/MJPEG. (Field is still called rtsp_url for API compatibility.)
+# Any live stream address: RTSP, RTMP, HLS (.m3u8) or plain HTTP/MJPEG.
 STREAM_URL_RE = re.compile(r"^(rtsp|rtsps|rtmp|rtmps|http|https)://[^\s]+$", re.IGNORECASE)
 STREAM_URL_MSG = "stream url must start with rtsp://, rtsps://, rtmp://, rtmps://, http:// or https://"
 
@@ -75,8 +75,16 @@ class UserOut(BaseModel):
     locked: bool = False  # currently locked out after too many failed sign-ins
 
 
-# ------------------------------------------------------------------ cameras
-class CameraBase(BaseModel):
+STREAM_URL_DOC = ("Address of the live stream. Accepted: RTSP (rtsp://user:password@192.168.1.100:554/stream1), "
+                  "RTMP (rtmp://192.168.1.50/live/camera1), HLS (http://192.168.1.50:8888/camera1/index.m3u8) and plain "
+                  "HTTP/MJPEG (http://192.168.1.100/video). The type is detected from the address. A user:password inside "
+                  "the address is stored encrypted and never returned.")
+# the old field name rtsp_url is still accepted when sending
+STREAM_URL_ALIASES = AliasChoices("stream_url", "rtsp_url")
+
+
+# ------------------------------------------------------------------ streams
+class StreamBase(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     location: str | None = None
     site: str = Field(default="default", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
@@ -92,28 +100,31 @@ class CameraBase(BaseModel):
     stream_mode: StreamMode = StreamMode.NONE
 
 
-class CameraCreate(CameraBase):
-    id: str
-    rtsp_url: str
+class StreamCreate(StreamBase):
+    model_config = ConfigDict(populate_by_name=True)
+    id: str = Field(description="Your name for the stream: letters, numbers, _ . - (max 64), e.g. CAM_101")
+    stream_url: str = Field(validation_alias=STREAM_URL_ALIASES, description=STREAM_URL_DOC,
+                            examples=["rtsp://admin:password@192.168.1.100:554/stream1"])
     username: str | None = Field(default=None, max_length=255)
     password: str | None = Field(default=None, max_length=255)
 
     _id = field_validator("id")(_check_id)
 
-    @field_validator("rtsp_url")
+    @field_validator("stream_url")
     @classmethod
-    def _rtsp(cls, v: str) -> str:
+    def _stream_url(cls, v: str) -> str:
         if not STREAM_URL_RE.match(v):
             raise ValueError(STREAM_URL_MSG)
         return v
 
 
-class CameraUpdate(BaseModel):
+class StreamUpdate(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
     name: str | None = None
     site: str | None = Field(default=None, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
     location: str | None = None
     tags: dict[str, Any] | None = None
-    rtsp_url: str | None = None
+    stream_url: str | None = Field(default=None, validation_alias=STREAM_URL_ALIASES, description=STREAM_URL_DOC)
     username: str | None = None
     password: str | None = None
     width: int | None = Field(default=None, ge=16, le=8192)
@@ -126,9 +137,9 @@ class CameraUpdate(BaseModel):
     execution_strategy: ExecutionStrategy | None = None
     stream_mode: StreamMode | None = None
 
-    @field_validator("rtsp_url")
+    @field_validator("stream_url")
     @classmethod
-    def _rtsp(cls, v: str | None) -> str | None:
+    def _stream_url(cls, v: str | None) -> str | None:
         if v is not None and not STREAM_URL_RE.match(v):
             raise ValueError(STREAM_URL_MSG)
         return v
@@ -146,10 +157,10 @@ class ModelAssignmentOut(BaseModel):
     order: int
 
 
-class CameraOut(CameraBase):
+class StreamOut(StreamBase):
     model_config = ConfigDict(from_attributes=True)
     id: str
-    rtsp_url: str  # credentials are stored separately and never returned
+    stream_url: str  # credentials are stored separately and never returned
     has_credentials: bool
     desired_state: DesiredState
     status: CameraStatus
@@ -161,8 +172,10 @@ class CameraOut(CameraBase):
     updated_at: datetime
 
 
-class CameraBulkCreate(BaseModel):
-    cameras: list[CameraCreate] = Field(min_length=1, max_length=1000)
+class StreamBulkCreate(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    streams: list[StreamCreate] = Field(min_length=1, max_length=1000,
+                                        validation_alias=AliasChoices("streams", "cameras"))
 
 
 class Page(BaseModel):
@@ -271,7 +284,7 @@ class ModelOut(BaseModel):
     versions: list[ModelVersionOut] = Field(default_factory=list)
 
 
-class CameraModelItem(BaseModel):
+class StreamModelItem(BaseModel):
     model_config = ConfigDict(protected_namespaces=())
     model_id: str
     enabled: bool = True
@@ -282,8 +295,8 @@ class CameraModelItem(BaseModel):
     iou_threshold: float | None = Field(default=None, ge=0.05, le=0.95)   # NMS overlap limit (None = default)
 
 
-class CameraModelsRequest(BaseModel):
-    models: list[CameraModelItem] = Field(min_length=1, max_length=16)
+class StreamModelsRequest(BaseModel):
+    models: list[StreamModelItem] = Field(min_length=1, max_length=16)
     tracking_enabled: bool | None = None
     tracker_type: TrackerType | None = None
     detection_interval: int | None = Field(default=None, ge=0, le=4)

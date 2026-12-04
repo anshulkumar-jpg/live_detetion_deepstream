@@ -149,6 +149,7 @@ services:
     environment:
       <<: *app-env
       MODEL_REPOSITORY_DIR: /models
+      SOURCE_STALL_TIMEOUT_S: ${SOURCE_STALL_TIMEOUT_S:-20}   # HLS/MJPEG cameras deliver in bursts; 5 s marked them as stalled
       NVIDIA_DRIVER_CAPABILITIES: compute,utility,video
       MEDIAMTX_PUBLISH_TOKEN: ${MEDIAMTX_PUBLISH_TOKEN:?set MEDIAMTX_PUBLISH_TOKEN}   # used to publish annotated video
       COMMAND_SIGNING_KEY: ${COMMAND_SIGNING_KEY:?set COMMAND_SIGNING_KEY}   # checks the commands from the scheduler

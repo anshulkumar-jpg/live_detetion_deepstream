@@ -83,7 +83,7 @@ Players add `?jwt=<token>` (or an `Authorization` header) when reading HLS/WebRT
 ## Tests
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements.txt pytest pytest-asyncio aiosqlite ruff
 export TEST_DATABASE_URL=postgresql+asyncpg://vms:vms@localhost:5432/vms_test   # real PostgreSQL
 export TEST_KAFKA_BOOTSTRAP=localhost:9092                                      # optional real Kafka
 pytest -q

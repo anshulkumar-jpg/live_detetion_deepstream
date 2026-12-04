@@ -1,6 +1,6 @@
-"""One command to run the whole system and see which model runs on which camera.
+"""One command to run the whole system and see which model runs on which stream.
 
-    python scripts/run_all.py            # start stack, register models, start all cameras, open live viewer, show table
+    python scripts/run_all.py            # start stack, register models, start all streams, open live viewer, show table
     python scripts/run_all.py --watch    # same, then keep refreshing the table every 5 s (Ctrl+C to stop watching)
     python scripts/run_all.py --status   # only print the table (does not start anything)
 
@@ -100,8 +100,8 @@ def listening(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
-def cameras(api: Api) -> list[dict]:
-    d = api.get("/cameras", params={"limit": 500}).json()
+def streams(api: Api) -> list[dict]:
+    d = api.get("/streams", params={"limit": 500}).json()
     return d.get("items", d) if isinstance(d, dict) else d
 
 
@@ -114,7 +114,7 @@ _reach_cache: dict[tuple[str, int], tuple[float, bool]] = {}
 def _cam_host(c: dict):
     """(host, port) of the stream address (any scheme), or None."""
     import re as _re
-    m = _re.match(r"(rtsps?|rtmps?|https?)://(?:[^@/]*@)?([^:/]+)(?::(\d+))?", c.get("rtsp_url") or "", _re.I)
+    m = _re.match(r"(rtsps?|rtmps?|https?)://(?:[^@/]*@)?([^:/]+)(?::(\d+))?", (c.get("stream_url") or c.get("rtsp_url") or ""), _re.I)
     if not m:
         return None
     default = {"rtsp": 554, "rtsps": 322, "rtmp": 1935, "rtmps": 443, "http": 80, "https": 443}[m.group(1).lower()]
@@ -149,10 +149,10 @@ def model_text(c: dict) -> str:
     for m in ms:
         name = m["model_id"].replace("_detection", "")
         ids = m.get("detect_class_ids")
-        if ids:  # the camera detects only some of the model's classes
+        if ids:  # the stream detects only some of the model's classes
             lab = LABELS.get(m["model_id"], [])
             name += "[" + ",".join(lab[i] if i < len(lab) else str(i) for i in ids) + "]"
-        if m.get("conf_threshold") or m.get("iou_threshold"):  # camera uses its own sensitivity
+        if m.get("conf_threshold") or m.get("iou_threshold"):  # stream uses its own sensitivity
             name += " c" + format(m["conf_threshold"], "g") if m.get("conf_threshold") else ""
             name += " i" + format(m["iou_threshold"], "g") if m.get("iou_threshold") else ""
         parts.append(f"{name} (posture)" if m.get("parent_model_id") else name)
@@ -160,7 +160,7 @@ def model_text(c: dict) -> str:
 
 
 def worker_stats(api: Api) -> dict[str, dict]:
-    """camera_id -> {fps, latency, worker}"""
+    """stream_id -> {fps, latency, worker}"""
     out: dict[str, dict] = {}
     try:
         for w in api.get("/workers").json():
@@ -182,7 +182,7 @@ def gpu_line(api: Api) -> str:
 
 
 def show(api: Api, viewer_port: int) -> int:
-    cams = cameras(api)
+    cams = streams(api)
     if any(m.get("detect_class_ids") for c in cams for m in c.get("models", [])):
         try:
             for md in api.get("/models").json():
@@ -193,9 +193,9 @@ def show(api: Api, viewer_port: int) -> int:
     running = sum(1 for c in cams if c["status"] == "RUNNING")
     if sys.stdout.isatty():  # redraw in place (Windows 10+ terminals understand this too; see os.system("") above)
         print("\033[H\033[2J", end="")
-    print(f"{B}=== DeepStream VMS  |  cameras live: {running}/{len(cams)} ==={X}")
+    print(f"{B}=== DeepStream VMS  |  streams live: {running}/{len(cams)} ==={X}")
     print(f"{D}{gpu_line(api)}{X}\n")
-    print(f"{B}{'CAMERA':<11} {'STATUS':<9} {'MODEL RUNNING':<40} {'DETECTION':<16} {'TRACKER':<11}{'FPS':>4} {'LAG':>5}  WORKER{X}")
+    print(f"{B}{'STREAM':<11} {'STATUS':<9} {'MODEL RUNNING':<40} {'DETECTION':<16} {'TRACKER':<11}{'FPS':>4} {'LAG':>5}  WORKER{X}")
     print("-" * 110)
     for c in sorted(cams, key=lambda c: c["id"]):
         st = c["status"]
@@ -212,12 +212,12 @@ def show(api: Api, viewer_port: int) -> int:
         if st not in ("RUNNING", "STOPPED") and c.get("status_reason"):
             print(f"{'':<11} {D}{c['status_reason']}{X}")
     waiting = [c for c in cams if c["status"] != "RUNNING"]
-    if waiting:  # tell the user plainly when the cameras cannot even be reached from this PC
+    if waiting:  # tell the user plainly when the streams cannot even be reached from this PC
         bad = sorted({h for h in (_cam_host(c) for c in waiting) if h and not _reachable(*h)})
         for ip, port in bad:
-            print(f"\n{Y}!! Cannot reach the camera/NVR at {ip}:{port} from this PC (this PC is {_my_ip()}).{X}")
-            print(f"{Y}   Connect this PC to the same network as the cameras (usually 192.168.x.x with the same x as {ip.rsplit('.', 1)[0]}.*).{X}")
-    print(f"\n{B}Live video (all cameras):{X} http://localhost:{viewer_port}")
+            print(f"\n{Y}!! Cannot reach the stream source at {ip}:{port} from this PC (this PC is {_my_ip()}).{X}")
+            print(f"{Y}   Connect this PC to the same network as the stream source (usually 192.168.x.x with the same x as {ip.rsplit('.', 1)[0]}.*).{X}")
+    print(f"\n{B}Live video (all streams):{X} http://localhost:{viewer_port}")
     return running
 
 
@@ -258,13 +258,13 @@ def main() -> int:
         for line in (r.stdout or "").strip().splitlines():
             print(f"   {D}{line}{X}")
 
-        cams = cameras(api)
+        cams = streams(api)
         if not cams:
             print(f"{Y}No streams added yet - run add_stream.bat{X}")
         for c in cams:
             if c["status"] not in ("RUNNING", "STARTING", "SCHEDULED"):
-                api.post(f"/cameras/{c['id']}/start")
-        say(f"Starting {len(cams)} cameras...")
+                api.post(f"/streams/{c['id']}/start")
+        say(f"Starting {len(cams)} streams...")
 
         if not listening(a.viewer_port):
             say("Starting the live viewer...")
@@ -275,7 +275,7 @@ def main() -> int:
         deadline = time.time() + 240
         while time.time() < deadline:
             n_run = show(api, a.viewer_port)
-            if n_run == len(cameras(api)):
+            if n_run == len(streams(api)):
                 break
             time.sleep(5)
         if not a.no_open:

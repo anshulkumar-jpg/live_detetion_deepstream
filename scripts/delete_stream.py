@@ -1,9 +1,9 @@
-"""Interactive: list the registered cameras, choose which to delete, confirm, delete.
+"""Interactive: list the added streams, choose which to delete, confirm, delete.
 
-    python scripts/delete_camera.py
-    delete_camera.bat                 # same, double-click on Windows
+    python scripts/delete_stream.py
+    delete_stream.bat                 # same, double-click on Windows
 
-A running camera is stopped first (its pipeline is removed), then deleted. Other cameras keep running.
+A running stream is stopped first (its pipeline is removed), then deleted. Other streams keep running.
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def model_text(c: dict) -> str:
 
 
 def host_of(c: dict) -> str:
-    m = re.match(r"rtsp[s]?://(?:[^@/]*@)?([^:/]+)", c.get("rtsp_url") or "")
+    m = re.match(r"(?:rtsps?|rtmps?|https?)://(?:[^@/]*@)?([^:/]+)", (c.get("stream_url") or c.get("rtsp_url") or ""))
     return m.group(1) if m else "-"
 
 
@@ -53,19 +53,19 @@ def label(c: dict) -> str:
 
 
 def parse_selection(text: str, n: int, ids: list[str] | None = None) -> list[int]:
-    """'all', '1,3,5-7' (1-based numbers) or camera ids -> sorted list of 0-based indexes."""
+    """'all', '1,3,5-7' (1-based numbers) or stream ids -> sorted list of 0-based indexes."""
     text = text.strip().lower()
     if text in ("a", "all"):
         return list(range(n))
     out: set[int] = set()
     lowered = [i.lower() for i in (ids or [])]
     for part in text.replace(" ", "").split(","):
-        if part in lowered:  # typed the camera id
+        if part in lowered:  # typed the stream id
             out.add(lowered.index(part))
             continue
         m = re.fullmatch(r"(\d+)(?:-(\d+))?", part)
         if not m:
-            raise ValueError(f"cannot understand '{part}' - type the number or the camera id from the list")
+            raise ValueError(f"cannot understand '{part}' - type the number or the stream id from the list")
         lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
         if lo < 1 or hi > n or lo > hi:
             raise ValueError(f"numbers must be between 1 and {n}")
@@ -88,21 +88,21 @@ def main() -> int:
     def call(method: str, path: str) -> httpx.Response:
         return http.request(method, f"{API}/api/v1{path}", headers=h)
 
-    data = call("GET", "/cameras?limit=500").json()
+    data = call("GET", "/streams?limit=500").json()
     cams = sorted(data.get("items", data) if isinstance(data, dict) else data, key=lambda c: c["id"])
     if not cams:
-        print("No cameras are registered.")
+        print("No streams are added.")
         return 0
 
-    print(f"\n{B}=== Delete camera ==={X}\n")
-    print(f"{B}{'No':>3}  {'CAMERA ID':<12} {'NAME':<22} {'IP ADDRESS':<15} {'STATUS':<9} MODEL{X}")
+    print(f"\n{B}=== Delete stream ==={X}\n")
+    print(f"{B}{'No':>3}  {'STREAM ID':<12} {'NAME':<22} {'HOST':<15} {'STATUS':<9} MODEL{X}")
     for i, c in enumerate(cams, 1):
         col = G if c["status"] == "RUNNING" else Y
         print(f"{i:>3}  {c['id']:<12} {(c.get('name') or '-')[:21]:<22} {host_of(c):<15} {col}{c['status']:<9}{X} {model_text(c)}")
 
     all_ids = [c["id"] for c in cams]
     while True:
-        text = input(f"\n{B}Which camera(s) to delete?{X} [number like 2, or 1,3 or 2-4, or camera id, or all; Enter = cancel]: ").strip()
+        text = input(f"\n{B}Which stream(s) to delete?{X} [number like 2, or 1,3 or 2-4, or stream id, or all; Enter = cancel]: ").strip()
         if not text:
             print("Cancelled.")
             return 0
@@ -114,10 +114,10 @@ def main() -> int:
 
     ids = [cams[i]["id"] for i in picked]
     names = {c["id"]: label(c) for c in cams}
-    print(f"\n{B}You are about to DELETE {len(ids)} camera(s):{X}")
+    print(f"\n{B}You are about to DELETE {len(ids)} stream(s):{X}")
     for cid in ids:
         print(f"  {R}x{X} {names[cid]}")
-    print(f"{D}Their live stream stops and the camera is removed from the system. This cannot be undone.{X}")
+    print(f"{D}Their live video stops and the stream is removed from the system. This cannot be undone.{X}")
     expected = "yes"
     if input(f"{B}Type {expected} to confirm{X}: ").strip().lower() != expected:
         print("Cancelled - nothing was deleted.")
@@ -125,11 +125,11 @@ def main() -> int:
 
     failed = 0
     for cid in ids:
-        call("POST", f"/cameras/{cid}/stop")  # ignored if already stopped
+        call("POST", f"/streams/{cid}/stop")  # ignored if already stopped
         deadline = time.time() + 90
         code = 0
         while time.time() < deadline:
-            r = call("DELETE", f"/cameras/{cid}")
+            r = call("DELETE", f"/streams/{cid}")
             code = r.status_code
             if code in (200, 202, 204, 404):
                 break
@@ -145,9 +145,9 @@ def main() -> int:
             failed += 1
             print(f"  {R}could not delete (HTTP {code}){X}  {names[cid]}  {r.text[:150]}")
 
-    left = call("GET", "/cameras?limit=500").json()
+    left = call("GET", "/streams?limit=500").json()
     left = left.get("items", left) if isinstance(left, dict) else left
-    print(f"\n{G if not failed else Y}Done.{X} {len(left)} camera(s) remain. The live viewer drops deleted tiles when you refresh the page.")
+    print(f"\n{G if not failed else Y}Done.{X} {len(left)} stream(s) remain. The live viewer drops deleted tiles when you refresh the page.")
     return 1 if failed else 0
 
 

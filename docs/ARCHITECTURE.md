@@ -442,7 +442,7 @@ Order when everything starts: PostgreSQL and Kafka, then `migrate` (tables), the
 | `stop_services.bat` | Stop them, keeping the containers |
 | `run_all.bat` | Start services, register models, start all cameras, open the live viewer, show a status table |
 | `add_stream.bat` | Add streams by address - RTSP, RTMP, HLS, MJPEG (model, classes, tracker, detection frequency, confidence and IoU) |
-| `delete_camera.bat` | Delete cameras by number or ID |
+| `delete_stream.bat` | Delete streams by number or ID |
 | `scripts/run_all.py --status` | Print the status table only |
 
 The status table shows each camera, its model(s), detection frequency, tracker, frames per second and lag.

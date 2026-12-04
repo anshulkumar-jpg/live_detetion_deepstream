@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
-      - run: pip install -r requirements-dev.txt
+      - run: pip install -r requirements.txt pytest==9.1.1 pytest-asyncio==1.5.0 aiosqlite==0.22.1 ruff
       - name: Migrations apply to an empty database and match the models
         env: {DATABASE_URL: "postgresql+asyncpg://vms:vms@localhost:5432/vms_test", ENVIRONMENT: test}
         run: |
@@ -68,7 +68,7 @@ jobs:
         with: {python-version: "3.12", cache: pip}
       - run: pip install pip-audit
       - name: Known-vulnerable Python dependencies
-        run: pip-audit -r requirements.txt -r requirements-worker.txt --no-deps --disable-pip || pip-audit -r requirements.txt
+        run: pip-audit -r requirements.txt --no-deps --disable-pip || pip-audit -r requirements.txt
       - name: Trivy - repository files, secrets and misconfiguration
         uses: aquasecurity/trivy-action@0.28.0
         with:
@@ -96,7 +96,7 @@ jobs:
         run: docker build --check -f docker/Dockerfile.worker .
       - name: Every COPY source of the worker image exists in the repository
         run: |
-          for p in requirements-worker.txt app worker scripts config; do test -e "$p" || { echo "missing: $p"; exit 1; }; done
+          for p in requirements.txt app worker scripts config; do test -e "$p" || { echo "missing: $p"; exit 1; }; done
           test -f config/models/models.yaml
       - name: Compose files are valid
         run: |
