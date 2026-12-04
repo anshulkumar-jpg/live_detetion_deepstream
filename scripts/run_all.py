@@ -179,8 +179,11 @@ def worker_stats(api: Api) -> dict[str, dict]:
 
 
 def gpu_line(api: Api) -> str:
-    r = run(["nvidia-smi", "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
-             "--format=csv,noheader,nounits"])
+    try:
+        r = run(["nvidia-smi", "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
+                 "--format=csv,noheader,nounits"])
+    except OSError:  # no nvidia-smi: a server without a GPU (CPU mode)
+        return ""
     if r.returncode != 0 or not r.stdout.strip():
         return ""
     name, util, used, total, temp = [x.strip() for x in r.stdout.strip().splitlines()[0].split(",")]
